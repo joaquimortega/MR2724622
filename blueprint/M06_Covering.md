@@ -28,4 +28,6 @@ In Lean: fix `ε₀,C₀`, `u` and `δ_k` outside, and do the induction on `k≤
 Same argument and constants, presented differently. `σ_k` has the closed form `(2/7)(1-q)` with `q = 8^{-k}`, so no finite sums are needed. The constants
 `C_k, B_k` are not defined as sequences: the invariant of the induction is existential in `a` (the factor `2^{-3k}εe^{-B_k}`), `B = C_k` and `q`
 (`a ≤ qε`, `C ≤ B`), and the step takes `a' = ae^{-BE}/8`, `B' = DB`, `q' = q/8`. The induction is on the number of sequences (generalizing the family),
-with `u` and `C, ε` fixed outside. The inductive step is `cover_step`, and its cases are `old_old`, `far_far`, `meet_new`, `miss_new`.
+with `u` and `C, ε` fixed outside. The inductive step is `cover_step`, and its cases are `old_old`, `far_far`, `meet_new`, `miss_new`. An old and a new centre are treated in `old_new` (far, `M₁`, `S_k∖M₁`),
+condition (i) is `union_subset_biUnion_ball` and the radius bounds (ii) are `old_radius`, `new_radius`. (2.1') is `le_norm_sub_of_norm_sub_lt` and the induction is `exists_cover_iUnion`.
+`Covering.lean` imports `Separation.lean` for the radius estimates `mul_exp_neg_mul_le`, `mul_exp_neg_mul_le_of_le_mul_add`.

@@ -34,3 +34,6 @@ Permute `k` and the last index: by `divDiff_comp_perm` we may assume that `k` is
 ## Implementation notes
 The proof of (c) ⇒ (b) is divided in private lemmas: step 1 is `exists_bad_notMem`, step 2 `exists_bad_seq`, step 3 `exists_min_prod` and `exists_nearest`, steps 4 and 5 `extend_mem_diffSpace`, step 6 `extend_notMem_diffSpace` with `exists_divDiff_of_eq_zero`.
 In step 1 the decreasing sequence `P_l` is not used: each of the finitely many points of `Λ∩Q` is isolated in `Λ`, so it is not a bad point for `l` large, and the negation of (b) for such an `l` gives a bad point outside `Q`.
+In (b) ⇒ (a) the maximal family `Λ₁` is given by Mathlib's Vitali lemma `Vitali.exists_disjoint_subfamily_covering_enlargement` (the radii are bounded by `ε'`), not by a separate use of Zorn's lemma;
+the estimate `|λ-α| < εe^{-Cp(α)}` for intersecting discs is the private lemma `norm_sub_lt_of_not_disjoint`, and the induction is `exists_iUnion_aux`.
+The file has the public estimates `mul_exp_neg_mul_le` (smaller factor, larger exponent), `mul_exp_neg_mul_le_of_le_mul_add` (`s ≤ Dt+E` gives `ae^{-BE}e^{-BDt} ≤ ae^{-Bs}`) and `LocalControl.le_mul_add_self` (`p ≤ Dp+E` on `Ω`), also used by M06.
