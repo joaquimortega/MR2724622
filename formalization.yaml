@@ -1,0 +1,263 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Traces of Hörmander algebras on discrete sequences (Massaneda–Ortega-Cerdà–Ounaïes 2009)"
+  description: >-
+    A Lean 4 / Mathlib formalization of X. Massaneda, J. Ortega-Cerdà, M. Ounaïes, "Traces of Hörmander
+    algebras on discrete sequences", in: Analysis and Mathematical Physics, Trends in Mathematics,
+    Birkhäuser (2009), 397–408 (MR2724622).
+
+    Setting. The Hörmander algebra A_p of the entire functions with |f| <= A exp(B p), for a weight p,
+    and the analogous algebra in the unit disc.
+
+    Main results formalized: Theorem 1.4 (the restrictions to a discrete sequence of the functions of A_p
+    are the sequences with divided differences of order n-1 controlled by the weight if and only if the
+    sequence is the union of n interpolating sequences) and the theorem of Section 5 (the same in the
+    disc, with hyperbolic divided differences). Both are cases of one theorem for a weight on an open set.
+
+    Techniques. Divided differences and Newton's interpolation formula; coverings by separated discs;
+    interpolation with uniform bounds from the theorems of Baire and Montel.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records nine
+    errors and gaps, the misprints, and the simplifications; a corrected version of the paper is
+    fixed/hormander_traces_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Traces of Hörmander algebras on discrete sequences"
+    authors: ["Xavier Massaneda", "Joaquim Ortega-Cerdà", "Myriam Ounaïes"]
+    id: "Analysis and Mathematical Physics, Trends in Mathematics, Birkhäuser (2009), 397–408; MR2724622"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The gaps and errors found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0, private): estimates for the pseudo-hyperbolic distance; it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Dependency (commit b1f62893): Montel's theorem, the pseudo-hyperbolic distance."
+  - id: "MR2500512: X. Massaneda, J. Ortega-Cerdà, Interpolation sequences for the Bernstein algebra"
+    relationship: "builds-on"
+    note: "The Baire argument of Lemma 4.1 is adapted from it (HormanderTraces/Interpolation.lean)."
+
+classification:
+  arxiv: ["math.CV"]
+  msc2020: ["30E05", "42A85"]
+
+status:
+  scope: >-
+    Everything the paper proves, and Lemma 4.1, which it quotes, without literature hypotheses. Not
+    formalized: the results on concrete weights quoted for comparison and the remark on Hermite
+    interpolation; no proof uses them. @LINES@ lines in HormanderTraces/ (@FILES@ files); no sorry, axiom or
+    native_decide; no linter warning with the Mathlib standard set; 23 theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "HormanderTraces.theorem1_4"
+      file: "HormanderTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.theorem5_disc"
+      file: "HormanderTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.mainTheorem"
+      file: "HormanderTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.IsWeight.isHormanderWeight"
+      file: "HormanderTraces/Weight.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.IsDiscWeight.isHormanderWeight"
+      file: "HormanderTraces/Weight.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.polynomial_mem_hormanderAlgebra"
+      file: "HormanderTraces/Algebra.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.deriv_mem_hormanderAlgebra"
+      file: "HormanderTraces/Algebra.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.remark1_3"
+      file: "HormanderTraces/Spaces.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.diffSpace_zero"
+      file: "HormanderTraces/Spaces.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.proposition2_1"
+      file: "HormanderTraces/Algebra.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.remark2_3"
+      file: "HormanderTraces/Spaces.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma2_4"
+      file: "HormanderTraces/Separation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.corollary2_5"
+      file: "HormanderTraces/Separation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma2_6"
+      file: "HormanderTraces/Covering.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma4_1_i"
+      file: "HormanderTraces/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma4_1_ii"
+      file: "HormanderTraces/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma4_2"
+      file: "HormanderTraces/Sufficiency.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma4_3"
+      file: "HormanderTraces/Sufficiency.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.lemma4_3_printed_false"
+      file: "HormanderTraces/Examples.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.disc_separation"
+      file: "HormanderTraces/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.isWeight_abs_im_add_log"
+      file: "HormanderTraces/Examples.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.isDiscWeight_korenblumWeight"
+      file: "HormanderTraces/Examples.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HormanderTraces.recHypDiff_counterexample"
+      file: "HormanderTraces/Examples.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, a proof document per module, merging, the
+        corrected paper. Three independent referee agents reviewed the statements and the proof
+        documents. Each agent worked in its own git worktree with a memory-capped build wrapper; a
+        script listed at every merge the statements that had changed.
+      cost:
+        wall_time: "one night (22-23 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass (blueprint/QUALITY_PASS.md)."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    The theorem is proved for a weight on an open set in the sense of Hörmander; the plane and the disc are
+    corollaries. A sequence of values on Lambda is represented by a function on the plane of which only the
+    values on Lambda matter. In Lemma 4.3 only the constant B is independent of D: as printed the lemma is
+    false (lemma4_3_printed_false). The hyperbolic divided differences are those printed, with Euclidean
+    differences in the numerator; with a recursive reading the theorem in the disc is false for n = 3
+    (recHypDiff_counterexample).
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    Definitions, statements and proof documents were reviewed before the implementation. The few statements
+    added or strengthened in answer to the reviews were not reviewed again. The main statements are checked
+    by lake comparator against the self-contained HormanderTracesChallenge.lean.
+
+alignment:
+  namespace: "HormanderTraces"
+  note: "Definitions: HormanderTraces/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

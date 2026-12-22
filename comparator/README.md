@@ -5,7 +5,7 @@ exactly as in `HormanderTracesChallenge`, with the same definitions, that it use
 
 | File | Role |
 |---|---|
-| `../HormanderTracesChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the @N@ main statements with `sorry`. Generated. |
+| `../HormanderTracesChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 23 main statements with `sorry`. Generated. |
 | `challenge.json` | The list of theorems. |
 | `../HormanderTracesSolution.lean` | Imports the project. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |
