@@ -31,6 +31,27 @@ namespace HormanderTraces
 
 variable {Ω K : Set ℂ} {p φ : ℂ → ℝ} {c κ D E c' κ' : ℝ}
 
+/-- The radius `a e^{-l t}` increases with the factor `a` and decreases with the exponent `l`. -/
+theorem mul_exp_neg_mul_le {a b k l t : ℝ} (hab : a ≤ b) (hb : 0 ≤ b) (hkl : k ≤ l) (ht : 0 ≤ t) :
+    a * Real.exp (-l * t) ≤ b * Real.exp (-k * t) :=
+  mul_le_mul hab (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg hkl) ht))
+    (Real.exp_pos _).le hb
+
+/-- `|z - w| ≤ (1 + |w|) (1 + |z|)`. With the condition (w1) this bounds the distance of two points
+in terms of their weights. -/
+theorem norm_sub_le_one_add_mul_one_add (z w : ℂ) : ‖z - w‖ ≤ (1 + ‖w‖) * (1 + ‖z‖) :=
+  (norm_sub_le z w).trans (by nlinarith [norm_nonneg z, norm_nonneg w])
+
+/-- The sum of a nonnegative function over an injective family in `t` is at most its sum
+over `t`. -/
+theorem sum_comp_le_sum {ι α : Type*} [Fintype ι] {g : ι → α} (hg : Function.Injective g)
+    {t : Finset α} (hgt : ∀ i, g i ∈ t) {f : α → ℝ} (hf : ∀ a ∈ t, 0 ≤ f a) :
+    ∑ i, f (g i) ≤ ∑ a ∈ t, f a := by
+  refine (Finset.sum_map Finset.univ ⟨g, hg⟩ f).symm.trans_le ?_
+  refine Finset.sum_le_sum_of_subset_of_nonneg (fun a ha ↦ ?_) fun a ha _ ↦ hf a ha
+  obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 ha
+  exact hgt i
+
 /-- Quantitative form of the condition (w2) for a weight on `Ω`: if `z ∈ Ω` and
 `|w - z| ≤ c e^{-κ p(z)}`, then `w ∈ Ω`, and `p(z)` and `p(w)` are comparable. -/
 structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop where
@@ -53,11 +74,8 @@ structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop 
 /-- The radius of the comparison can be reduced. -/
 theorem LocalControl.mono (h : LocalControl Ω p c κ D E) (hc' : 0 < c') (hc : c' ≤ c)
     (hκ : κ ≤ κ') : LocalControl Ω p c' κ' D E := by
-  have hr : ∀ z ∈ Ω, c' * Real.exp (-κ' * p z) ≤ c * Real.exp (-κ * p z) := by
-    intro z hz
-    have h0 := h.nonneg z hz
-    have : -κ' * p z ≤ -κ * p z := by nlinarith
-    exact mul_le_mul hc (Real.exp_le_exp.2 this) (Real.exp_pos _).le h.c_pos.le
+  have hr : ∀ z ∈ Ω, c' * Real.exp (-κ' * p z) ≤ c * Real.exp (-κ * p z) := fun z hz ↦
+    mul_exp_neg_mul_le hc h.c_pos.le hκ (h.nonneg z hz)
   exact
     { c_pos := hc'
       c_le_one := hc.trans h.c_le_one

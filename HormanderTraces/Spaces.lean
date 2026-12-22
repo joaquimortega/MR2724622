@@ -43,20 +43,6 @@ theorem diffSpace_zero (p : ℂ → ℝ) (Λ : Set ℂ) :
     refine ⟨A, B, hA, hB, fun v _ hv ↦ ?_⟩
     simpa [divDiff] using h _ (hv 0)
 
-/-- The sum of a nonnegative function over an injective family in `t` is at most its sum
-over `t`. -/
-private lemma sum_comp_le_sum {ι α : Type*} [Fintype ι] {g : ι → α} (hg : Function.Injective g)
-    {t : Finset α} (hgt : ∀ i, g i ∈ t) {f : α → ℝ} (hf : ∀ a ∈ t, 0 ≤ f a) :
-    ∑ i, f (g i) ≤ ∑ a ∈ t, f a := by
-  refine (Finset.sum_map Finset.univ ⟨g, hg⟩ f).symm.trans_le ?_
-  refine Finset.sum_le_sum_of_subset_of_nonneg (fun a ha ↦ ?_) fun a ha _ ↦ hf a ha
-  obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 ha
-  exact hgt i
-
-/-- `|z - w| ≤ (1 + |w|) (1 + |z|)`. -/
-private lemma norm_sub_le_one_add_mul_one_add (z w : ℂ) : ‖z - w‖ ≤ (1 + ‖w‖) * (1 + ‖z‖) :=
-  (norm_sub_le z w).trans (by nlinarith [norm_nonneg z, norm_nonneg w])
-
 /-- On a finite set there are finitely many tuples of nodes, so that every sequence belongs to
 every `X^n_p(Λ)`. -/
 private lemma mem_diffSpace_of_finite (hfin : Λ.Finite) (hp0 : ∀ z ∈ Λ, 0 ≤ p z) (ω : ℂ → ℂ)
@@ -235,15 +221,13 @@ theorem exists_common_le_norm_sub {n : ℕ} {L : Fin n → Set ℂ} (h0 : ∀ i,
     obtain ⟨ε', C', hε', -, h'⟩ := (hs 0).exists_le_norm_sub
     refine ⟨min ε ε', max C C', lt_min hε hε', lt_max_of_lt_left hC, fun i z hz w hw hzw ↦ ?_⟩
     have hp : 0 ≤ p z := h0 i z hz
-    have key : ∀ e c : ℝ, min ε ε' ≤ e → c ≤ max C C' → 0 ≤ e →
-        min ε ε' * Real.exp (-max C C' * p z) ≤ e * Real.exp (-c * p z) := by
-      intro e c he hc he0
-      gcongr
     induction i using Fin.cases with
     | zero =>
-      exact (key ε' C' (min_le_right _ _) (le_max_right _ _) hε'.le).trans (h' z hz w hw hzw)
+      exact (mul_exp_neg_mul_le (min_le_right _ _) hε'.le (le_max_right _ _) hp).trans
+        (h' z hz w hw hzw)
     | succ i =>
-      exact (key ε C (min_le_left _ _) (le_max_left _ _) hε.le).trans (h i z hz w hw hzw)
+      exact (mul_exp_neg_mul_le (min_le_left _ _) hε.le (le_max_left _ _) hp).trans
+        (h i z hz w hw hzw)
 
 /-- Conversely, such a lower bound gives the weak separation. -/
 theorem isWeaklySeparated_of_le_norm_sub {ε C : ℝ} (hε : 0 < ε) (hC : 0 < C)

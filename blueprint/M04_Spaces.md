@@ -22,6 +22,8 @@
 * The steps of `remark1_3` are private lemmas of `Spaces.lean`: `mem_diffSpace_of_finite` (`Λ`
   finite), `exists_injective_ne` (the points `μ`), `norm_divDiff_sub_le` (the telescopic sum, with
   abstract bounds `R` for the distances `|u_{s+n+1} - u_s|` and `T` for the sum of `p` over `u`).
+* General facts used here are public lemmas of `Weight.lean`: `sum_comp_le_sum`,
+  `norm_sub_le_one_add_mul_one_add`, `mul_exp_neg_mul_le`.
 * The maximum over the tuples in `F` is replaced by the sum over them, and in the finite case `A'` is
   one plus the sum of `|Δⁿω|` over all the tuples in `Λ`.
 * `K` is `∑_{μ∈F} (1+|μ|)`, so that `|v_s - μ_s| ≤ K (1+|v_s|)`.
