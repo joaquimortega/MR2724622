@@ -15,3 +15,8 @@ Lean proofs of `mainTheorem`, `hypDiff_succ`, `theorem5_disc` from the other sta
 **`disc_separation`.** `Λ` is weakly separated (`IsInterpolating.isWeaklySeparated`): `|a-b| ≥ εe^{-Cφ(a)}` for `a≠b`. As `|x-a| ≤ 2ρ(x,a)`, a common point `x` of the pseudo-hyperbolic discs of radii `(ε/4)e^{-Cφ}` gives `|a-b| < (ε/2)(e^{-Cφ(a)}+e^{-Cφ(b)}) ≤ ε max(…)`, impossible.
 Let `∑e^{-C₁φ(a)}<∞` (`exists_summable`) and replace `C` by a constant with `2C ≥ C₁`: `(1-|a|)²e^{-2Cφ(a)} ≤ e^{-C₁φ(a)}`.
 (The paper goes in the other direction: disjoint discs, finite area, and then (ii) from (wd1).)
+
+## Implementation notes
+* The proofs are those of the document. In `disc_separation` the constant `C` is the maximum of the constant of the weak separation and the constant `C₁` of `exists_summable`.
+* `one_sub_norm_le_norm_one_sub_mul` (`1-|z| ≤ |1-az|` for `|a| ≤ 1`) is public; it is also used in `HormanderTraces/Korenblum.lean`.
+* The inequality `|z-a| ≤ 2ρ(z,a)` is in Tau Ceti as `TauCeti.norm_sub_le_two_mul_pseudoHyperbolicExpr` (`Analysis/Complex/Conformal/Poincare/Topology.lean`), but that module is not among the built ones of the shared packages, so the private lemma is kept.

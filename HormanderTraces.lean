@@ -16,4 +16,5 @@ public import HormanderTraces.Interpolation
 public import HormanderTraces.Necessity
 public import HormanderTraces.Sufficiency
 public import HormanderTraces.Main
+public import HormanderTraces.Korenblum
 public import HormanderTraces.Examples
