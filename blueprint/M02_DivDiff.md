@@ -21,3 +21,9 @@ For `n+1`, by the induction hypothesis for `(x₀,…,xₙ)`, `ω(z)-N_{n+1}(z) 
 nodes can be ordered `(x_{n+1},x₀,…,xₙ,z)`, and this is the recursion. Then `newtonPoly_apply` by induction on `n`: for `i=n+1` it is the error formula for `(x₀,…,xₙ)` with `z=x_{n+1}`; for `i≤n` the product has the factor `0`.
 
 **`differentiable_newtonPoly`**: induction on `n`.
+
+## Implementation notes
+* The permutation invariance is used through the private lemma `divDiff_eq_of_range_eq`: two tuples
+  of different nodes with the same set of values have the same divided difference.
+* The step of the error formula (the recursion with the nodes `(xₙ₊₁, x₀,…,xₙ, z)`) is the private
+  lemma `divDiff_snoc_mul_sub`.

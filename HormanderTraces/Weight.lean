@@ -10,8 +10,14 @@ public import HormanderTraces.Defs
 /-!
 # Weights
 
-The weights of the paper in the plane and in the disc are weights in the sense of Hörmander, and the
-local comparison of the values of a weight (`LocalControl`), which replaces the condition (w2).
+The weights of X. Massaneda, J. Ortega-Cerdà and M. Ounaïes, *Traces of Hörmander algebras on
+discrete sequences* (2009), in the plane (Section 1) and in the disc (Section 5) are weights in the
+sense of Hörmander. A weight in this sense has a local comparison of its values (`LocalControl`),
+which replaces the condition (w2), satisfies `1 + |z| ≤ A e^{B p(z)}` and is bounded on compact
+sets. The file also has two facts on discrete subsets of `Ω`.
+
+The local comparison is the regularity condition of `IsHormanderWeight` applied at `z` and then at
+`w`. In the disc, (wd1) makes `|w - z| ≤ e^{-φ(z)/K} / 2` imply `ρ(w, z) ≤ 1/2`, and (wd2) applies.
 
 See `blueprint/M01_Weight.md`.
 -/
@@ -25,27 +31,51 @@ namespace HormanderTraces
 
 variable {Ω K : Set ℂ} {p φ : ℂ → ℝ} {c κ D E c' κ' : ℝ}
 
+/-- The radius `a e^{-l t}` increases with the factor `a` and decreases with the exponent `l`. -/
+theorem mul_exp_neg_mul_le {a b k l t : ℝ} (hab : a ≤ b) (hb : 0 ≤ b) (hkl : k ≤ l) (ht : 0 ≤ t) :
+    a * Real.exp (-l * t) ≤ b * Real.exp (-k * t) :=
+  mul_le_mul hab (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg hkl) ht))
+    (Real.exp_pos _).le hb
+
+/-- `|z - w| ≤ (1 + |w|) (1 + |z|)`. With the condition (w1) this bounds the distance of two points
+in terms of their weights. -/
+theorem norm_sub_le_one_add_mul_one_add (z w : ℂ) : ‖z - w‖ ≤ (1 + ‖w‖) * (1 + ‖z‖) :=
+  (norm_sub_le z w).trans (by nlinarith [norm_nonneg z, norm_nonneg w])
+
+/-- The sum of a nonnegative function over an injective family in `t` is at most its sum
+over `t`. -/
+theorem sum_comp_le_sum {ι α : Type*} [Fintype ι] {g : ι → α} (hg : Function.Injective g)
+    {t : Finset α} (hgt : ∀ i, g i ∈ t) {f : α → ℝ} (hf : ∀ a ∈ t, 0 ≤ f a) :
+    ∑ i, f (g i) ≤ ∑ a ∈ t, f a := by
+  refine (Finset.sum_map Finset.univ ⟨g, hg⟩ f).symm.trans_le ?_
+  refine Finset.sum_le_sum_of_subset_of_nonneg (fun a ha ↦ ?_) fun a ha _ ↦ hf a ha
+  obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 ha
+  exact hgt i
+
 /-- Quantitative form of the condition (w2) for a weight on `Ω`: if `z ∈ Ω` and
 `|w - z| ≤ c e^{-κ p(z)}`, then `w ∈ Ω`, and `p(z)` and `p(w)` are comparable. -/
 structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop where
+  /-- The radius is `c e^{-κ p(z)}` with `0 < c ≤ 1` and `0 < κ`. -/
   c_pos : 0 < c
   c_le_one : c ≤ 1
   κ_pos : 0 < κ
+  /-- The values are compared by `p ↦ D p + E` with `1 ≤ D` and `0 ≤ E`. -/
   one_le_D : 1 ≤ D
   E_nonneg : 0 ≤ E
+  /-- `p` is nonnegative on `Ω`. -/
   nonneg : ∀ z ∈ Ω, 0 ≤ p z
+  /-- The disc of centre `z` and radius `c e^{-κ p(z)}` is contained in `Ω`. -/
   mem : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → w ∈ Ω
+  /-- On that disc, `p(w)` is bounded by `D p(z) + E`. -/
   le : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p w ≤ D * p z + E
+  /-- On that disc, `p(z)` is bounded by `D p(w) + E`. -/
   ge : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p z ≤ D * p w + E
 
 /-- The radius of the comparison can be reduced. -/
 theorem LocalControl.mono (h : LocalControl Ω p c κ D E) (hc' : 0 < c') (hc : c' ≤ c)
     (hκ : κ ≤ κ') : LocalControl Ω p c' κ' D E := by
-  have hr : ∀ z ∈ Ω, c' * Real.exp (-κ' * p z) ≤ c * Real.exp (-κ * p z) := by
-    intro z hz
-    have h0 := h.nonneg z hz
-    have : -κ' * p z ≤ -κ * p z := by nlinarith
-    exact mul_le_mul hc (Real.exp_le_exp.2 this) (Real.exp_pos _).le h.c_pos.le
+  have hr : ∀ z ∈ Ω, c' * Real.exp (-κ' * p z) ≤ c * Real.exp (-κ * p z) := fun z hz ↦
+    mul_exp_neg_mul_le hc h.c_pos.le hκ (h.nonneg z hz)
   exact
     { c_pos := hc'
       c_le_one := hc.trans h.c_le_one
@@ -207,7 +237,7 @@ theorem IsDiscreteIn.finite_inter {Λ : Set ℂ} (hΛ : IsDiscreteIn Λ Ω) (hK 
 
 /-- A subset of a discrete subset is discrete. -/
 theorem IsDiscreteIn.mono {Λ Λ' : Set ℂ} (hΛ : IsDiscreteIn Λ Ω) (h : Λ' ⊆ Λ) :
-    IsDiscreteIn Λ' Ω := by
-  exact ⟨h.trans hΛ.1, fun z hz hacc ↦ hΛ.2 z hz (hacc.mono (principal_mono.2 h))⟩
+    IsDiscreteIn Λ' Ω :=
+  ⟨h.trans hΛ.1, fun z hz hacc ↦ hΛ.2 z hz (hacc.mono (principal_mono.2 h))⟩
 
 end HormanderTraces

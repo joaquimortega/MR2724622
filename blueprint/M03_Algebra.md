@@ -17,7 +17,9 @@ By the previous lemma `|dslope f v₀ z| ≤ (CAe^{B₁p(v₀)})e^{B₁p(z)}`. T
 **`proposition2_1`**: `f=ω` on `Λ`, `divDiff_congr` and the previous result.
 
 ## Implementation notes
-* The difference-quotient estimate is proved in the private lemma `exists_norm_dslope_le_aux`, placed before
-  `deriv_mem_hormanderAlgebra` (which uses it); `IsHormanderWeight.exists_norm_dslope_le` is a direct application.
-* The bound `(|f z| + |f a|)/r`, used in the far region and on the circle, is the private lemma
-  `norm_dslope_le_of_le_dist`. The mathematical argument is that of the blueprint.
+* SIMPLIFICATION: in the near case of `IsHormanderWeight.exists_norm_dslope_le` (`|z-a| < r`), Mathlib's
+  Schwarz lemma `Complex.norm_dslope_le_div_of_mapsTo_ball` replaces the maximum principle on the
+  circle: `f` maps the open disc into the disc of centre `f(a)` and radius `2Ae^{B(Dp(a)+E)}`. The
+  constants are those of the document.
+* `IsHormanderWeight.exists_norm_dslope_le` stands before `deriv_mem_hormanderAlgebra`, which uses it.
+* The bound `(|f z| + |f a|)/r` of the far region is the private lemma `norm_dslope_le_of_le_dist`.
