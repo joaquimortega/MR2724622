@@ -11,15 +11,20 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 /-!
 # Interpolating sequences: uniform interpolation and summability
 
-Lemma 4.1, quoted in the paper from Berenstein and Gay, *Complex Analysis and Special Topics in
-Harmonic Analysis*, Lemma 2.2.6, is proved here. The open mapping theorem for (LF)-spaces is
-replaced by Baire's theorem in the Banach space of the values and by Montel's theorem.
+Lemma 4.1 of the paper, quoted there from Berenstein and Gay, *Complex Analysis and Special
+Topics in Harmonic Analysis*, Lemma 2.2.6: interpolation is uniform
+(`IsInterpolating.exists_const`, `lemma4_1_i`), and `∑ e^{-C p(γ)} < ∞` on an interpolating
+sequence (`lemma4_1_ii`). Also: interpolating sequences are weakly separated, and subsets of them
+are interpolating.
+
+The open mapping theorem for (LF)-spaces is replaced by Baire's theorem in the Banach space of the
+values and by Montel's theorem. The summability follows from the weak separation, by comparing the
+sum with the integral of `(1 + |z|)^{-4}` over disjoint discs.
 
 See `blueprint/M07_Interpolation.md`.
 -/
 
 open Metric Set Filter Topology
-open scoped ComplexConjugate
 
 @[expose] public noncomputable section
 
@@ -159,23 +164,21 @@ theorem lemma4_1_i (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInterp
       ∃ f ∈ hormanderAlgebra Ω p, (∀ z ∈ Ω, ‖f z‖ * Real.exp (-B' * p z) ≤ A') ∧
         ∀ z ∈ Γ, f z = ω z := by
   obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ B
-  have key : ∀ x t M b : ℝ, x * Real.exp (-b * t) ≤ M ↔ x ≤ M * Real.exp (b * t) := by
-    intro x t M b
-    rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+  have key : ∀ x t M b : ℝ, x * Real.exp (-b * t) ≤ M ↔ x ≤ M * Real.exp (b * t) :=
+    fun x t M b ↦ by rw [neg_mul, Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _)]
   refine ⟨C * A, B', by positivity, hB', fun ω hω ↦ ?_⟩
   obtain ⟨f, hf, hb, hv⟩ := H A hA.le ω fun z hz ↦ (key _ _ _ _).1 (hω z hz)
   exact ⟨f, ⟨hf, C * A, B', by positivity, hB', hb⟩, fun z hz ↦ (key _ _ _ _).2 (hb z hz), hv⟩
 
-/-- An interpolating sequence is weakly separated; here it is not assumed to be discrete, and this
-is the proof indicated after Lemma 4.1. -/
+/-- An interpolating sequence for `A_p` is weakly separated. The sequence is not assumed to be
+discrete: the proof is the one indicated after Lemma 4.1, by interpolation of the indicator of one
+point and a bound of its difference quotient. -/
 theorem IsInterpolating.isWeaklySeparated (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
     (h : IsInterpolating Ω p Γ) : IsWeaklySeparated p Γ := by
-  classical
   obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ 0
   obtain ⟨C₂, B₂, hC₂, hB₂, H₂⟩ := hp.exists_norm_dslope_le hB'.le
   obtain ⟨c, κ, D, E, hl⟩ := hp.exists_localControl
   have hB₂pos : 0 < B₂ := hB'.trans_le hB₂
-  have : 0 < D := lt_of_lt_of_le one_pos hl.one_le_D
   have hc := hl.c_pos
   set M := C₂ * C * Real.exp (B₂ * E) with hM
   have hMpos : 0 < M := by positivity
@@ -297,23 +300,24 @@ theorem lemma4_1_ii (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInter
     ∃ C : ℝ, 0 < C ∧ Summable fun z : Γ ↦ Real.exp (-C * p z) :=
   (h.isWeaklySeparated hp hΓ).exists_summable hp hΓ
 
-/-- A subset of an interpolating sequence is interpolating. -/
+/-- A subset of an interpolating sequence for `A_p` is an interpolating sequence for `A_p`. -/
 theorem IsInterpolating.mono {Γ' : Set ℂ} (h : IsInterpolating Ω p Γ) (hΓ : Γ' ⊆ Γ) :
     IsInterpolating Ω p Γ' := by
-  classical
   refine Subset.antisymm ?_ ?_
   · rintro ω ⟨f, hf, hv⟩
     have : f ∈ growthSpace p Γ := h ▸ (⟨f, hf, fun _ _ ↦ rfl⟩ : f ∈ traceSpace Ω p Γ)
     obtain ⟨A, B, hA, hB, hb⟩ := this
     exact ⟨A, B, hA, hB, fun z hz ↦ hv z hz ▸ hb z (hΓ hz)⟩
   · rintro ω ⟨A, B, hA, hB, hb⟩
-    have : (fun z ↦ if z ∈ Γ' then ω z else 0) ∈ traceSpace Ω p Γ := by
+    have : Γ'.indicator ω ∈ traceSpace Ω p Γ := by
       rw [h]
       refine ⟨A, B, hA, hB, fun z _ ↦ ?_⟩
       by_cases hz : z ∈ Γ'
-      · simpa [hz] using hb z hz
-      · simp only [hz, ite_false, norm_zero]; positivity
+      · rw [indicator_of_mem hz]
+        exact hb z hz
+      · rw [indicator_of_notMem hz, norm_zero]
+        positivity
     obtain ⟨f, hf, hv⟩ := this
-    exact ⟨f, hf, fun z hz ↦ by simpa [hz] using hv z (hΓ hz)⟩
+    exact ⟨f, hf, fun z hz ↦ (hv z (hΓ hz)).trans (indicator_of_mem hz ω)⟩
 
 end HormanderTraces
