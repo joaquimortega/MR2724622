@@ -23,3 +23,8 @@ convergence is uniform there (`differentiableOn_tsum_of_summable_norm` in the di
 ## Implementation notes
 * `lemma4_3`: the exponent is fixed at the start, `B=nB₁D₀+1`, and the induction on `m` (`exists_of_lt`) is made with this `B`, instead of the recursion for `B_{m+1}`.
 * `norm_newtonPoly_le` assumes the bounds of the divided differences and of the products for all the tuples of different points of the disc, not only for the initial segments of one tuple.
+* `lemma4_3`: the step of the induction is the private lemma `exists_of_lt_succ`. The bound of `y` is `exists_norm_correction_le` (Proposition 2.1 with the same constants for all `q ≤ n` is `exists_norm_div_prod_le`), the bound of `H + hΠ` is `norm_add_mul_le`, and the interpolation of the single value `y` is `IsInterpolating.exists_apply_eq` (in `Interpolation.lean`).
+* `lemma4_2`: the lower bound of `|Π(α)|` is `IsSeparatedCover.le_norm_prod_sub`, the bound of one factor `norm_one_sub_mul_le`, and that of the product `norm_prod_le_prod_mul_exp`.
+* The bounds of the divided differences in `exists_local_interpolation` are `exists_norm_divDiff_le_of_mem_ball`.
+* In `diffSpace_subset_traceSpace`, the weak separation of `S` is `IsSeparatedCover.isWeaklySeparated` (it uses `separated` and that the radii are positive), and the convergence of the series is `tsum_mem_hormanderAlgebra`.
+* NOTEBOOK: in Lemma 4.3 of the paper the constants `A`, `B` are said not to depend on `D`; only `B` can be independent of `D` (`lemma4_3_printed_false`), and this is all that the construction uses.

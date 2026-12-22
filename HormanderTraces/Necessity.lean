@@ -11,13 +11,19 @@ public import HormanderTraces.Covering
 /-!
 # Necessity in the Main Theorem
 
-Section 3 of the paper.
+Section 3 of the paper: if `R_Λ(A_p) = X^n_p(Λ)`, then `Λ` is the union of `n + 1`
+interpolating sequences (`exists_iUnion_isInterpolating`).
+
+The hypothesis gives `X^n_p(Λ) = X^{n+1}_p(Λ)`, so `Λ` is the union of `n + 1` weakly separated
+sequences `L i` (Lemma 2.4). For such a sequence there is a covering of `Λ` by discs, each with at
+most one point of each `L i` (Lemma 2.6). The values of a sequence on `L j`, extended by a constant
+on each disc, belong to `X^n_p(Λ)` (`IsSeparatedCover.mem_diffSpace`), so they are interpolated by
+a function of `A_p`.
 
 See `blueprint/M08_Necessity.md`.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -130,9 +136,7 @@ theorem exists_iUnion_isInterpolating (hp : IsHormanderWeight Ω p) (hΛ : IsDis
   refine ⟨L, rfl, fun j ↦ ?_⟩
   have hLΩ : ∀ i, L i ⊆ Ω := fun i ↦ (subset_iUnion L i).trans hΛ.1
   have hjΩ := hLΩ j
-  refine Subset.antisymm ?_ ?_
-  · rintro ω ⟨f, ⟨-, A, B, hA, hB, hf⟩, hfω⟩
-    exact ⟨A, B, hA, hB, fun z hz ↦ hfω z hz ▸ hf z (hjΩ hz)⟩
+  refine Subset.antisymm (diffSpace_zero p (L j) ▸ proposition2_1 hp hjΩ 0) ?_
   rintro ω ⟨A', B', hA', hB', hω⟩
   obtain ⟨c, κ, D, E, hc⟩ := hp.exists_localControl
   obtain ⟨S, r, a, B, hS⟩ := exists_isSeparatedCover hp hLΩ hs (c := c) (κ := κ) hc.c_pos

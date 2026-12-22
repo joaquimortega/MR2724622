@@ -7,19 +7,25 @@ module
 
 public import HormanderTraces.Spaces
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Interpolating sequences: uniform interpolation and summability
 
-Lemma 4.1, quoted in the paper from Berenstein and Gay, *Complex Analysis and Special Topics in
-Harmonic Analysis*, Lemma 2.2.6, is proved here. The open mapping theorem for (LF)-spaces is
-replaced by Baire's theorem in the Banach space of the values and by Montel's theorem.
+Lemma 4.1 of the paper, quoted there from Berenstein and Gay, *Complex Analysis and Special
+Topics in Harmonic Analysis*, Lemma 2.2.6: interpolation is uniform
+(`IsInterpolating.exists_const`, `lemma4_1_i`), and `∑ e^{-C p(γ)} < ∞` on an interpolating
+sequence (`lemma4_1_ii`). Also: interpolating sequences are weakly separated, and subsets of them
+are interpolating.
+
+The open mapping theorem for (LF)-spaces is replaced by Baire's theorem in the Banach space of the
+values and by Montel's theorem. The summability follows from the weak separation, by comparing the
+sum with the integral of `(1 + |z|)^{-4}` over disjoint discs.
 
 See `blueprint/M07_Interpolation.md`.
 -/
 
 open Metric Set Filter Topology
-open scoped ComplexConjugate
 
 @[expose] public noncomputable section
 
@@ -75,17 +81,17 @@ private lemma isClosed_boundedTraces (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆
   obtain ⟨φ, g, hφ, hg, hT⟩ := TauCeti.montel hp.isOpen hfd hloc
   refine ⟨g, hg, fun z hz ↦ ?_, fun γ ↦ ?_⟩
   · exact le_of_tendsto' (hT.tendsto_at hz).norm fun k ↦ hfb (φ k) z hz
-  · have h1 : Tendsto (fun k ↦ v k γ) atTop (𝓝 (v₀ γ)) := by
-      refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-        (fun k ↦ ?_) (tendsto_iff_norm_sub_tendsto_zero.1 hlim))
-      exact lp.norm_apply_le_norm ENNReal.top_ne_zero (v k - v₀) γ
+  · have h1 : Tendsto (fun k ↦ v k γ) atTop (𝓝 (v₀ γ)) :=
+      tendsto_pi_nhds.1 ((lp.uniformContinuous_coe.continuous.tendsto v₀).comp hlim) γ
     have h2 : Tendsto (fun k ↦ f (φ k) γ) atTop (𝓝 (v₀ γ * (Real.exp (B * p γ) : ℂ))) :=
       ((h1.comp hφ.tendsto_atTop).mul_const _).congr fun k ↦ (hfv (φ k) γ).symm
     exact tendsto_nhds_unique (hT.tendsto_at (hΓ γ.property)) h2
 
 /-! ### Lemma 4.1 -/
 
-/-- Lemma 4.1 (i), with constants that are linear in the bound of the values. -/
+/-- Lemma 4.1 (i), with constants that are linear in the bound of the values: values with
+`|ω| ≤ A e^{B p}` on an interpolating sequence `Γ` are interpolated by a holomorphic function `f`
+with `|f| ≤ C A e^{B' p}` in `Ω`, where `C` and `B'` do not depend on `A` and `ω`. -/
 theorem IsInterpolating.exists_const (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
     (h : IsInterpolating Ω p Γ) (B : ℝ) :
     ∃ C B' : ℝ, 0 < C ∧ 0 < B' ∧ ∀ A : ℝ, 0 ≤ A → ∀ ω : ℂ → ℂ,
@@ -151,6 +157,24 @@ theorem IsInterpolating.exists_const (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆
     simp only [hw]
     rw [mul_assoc, hexp, mul_one]
 
+/-- In an interpolating sequence `Γ`, a value `y` at one point `α` and `0` at the other points are
+interpolated by a holomorphic function, with constants that do not depend on `α` and `y`. -/
+theorem IsInterpolating.exists_apply_eq (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
+    (h : IsInterpolating Ω p Γ) (B : ℝ) :
+    ∃ C B' : ℝ, 0 < C ∧ 0 < B' ∧ ∀ A : ℝ, 0 ≤ A → ∀ α ∈ Γ, ∀ y : ℂ,
+      ‖y‖ ≤ A * Real.exp (B * p α) →
+      ∃ f : ℂ → ℂ, DifferentiableOn ℂ f Ω ∧ (∀ z ∈ Ω, ‖f z‖ ≤ C * A * Real.exp (B' * p z)) ∧
+        f α = y ∧ ∀ x ∈ Γ, x ≠ α → f x = 0 := by
+  classical
+  obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ B
+  refine ⟨C, B', hC, hB', fun A hA α hα y hy ↦ ?_⟩
+  obtain ⟨f, hfd, hfb, hfv⟩ := H A hA (fun x ↦ if x = α then y else 0) fun x _ ↦ by
+    by_cases hx : x = α
+    · simpa [hx] using hy
+    · simp only [ite_eq_right hx, norm_zero]
+      positivity
+  exact ⟨f, hfd, hfb, by simpa using hfv α hα, fun x hx hne ↦ by simpa [hne] using hfv x hx⟩
+
 /-- **Lemma 4.1 (i)**: uniform interpolation. -/
 theorem lemma4_1_i (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInterpolating Ω p Γ)
     {A : ℝ} (hA : 0 < A) (B : ℝ) :
@@ -159,23 +183,21 @@ theorem lemma4_1_i (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInterp
       ∃ f ∈ hormanderAlgebra Ω p, (∀ z ∈ Ω, ‖f z‖ * Real.exp (-B' * p z) ≤ A') ∧
         ∀ z ∈ Γ, f z = ω z := by
   obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ B
-  have key : ∀ x t M b : ℝ, x * Real.exp (-b * t) ≤ M ↔ x ≤ M * Real.exp (b * t) := by
-    intro x t M b
-    rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+  have key : ∀ x t M b : ℝ, x * Real.exp (-b * t) ≤ M ↔ x ≤ M * Real.exp (b * t) :=
+    fun x t M b ↦ by rw [neg_mul, Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _)]
   refine ⟨C * A, B', by positivity, hB', fun ω hω ↦ ?_⟩
   obtain ⟨f, hf, hb, hv⟩ := H A hA.le ω fun z hz ↦ (key _ _ _ _).1 (hω z hz)
   exact ⟨f, ⟨hf, C * A, B', by positivity, hB', hb⟩, fun z hz ↦ (key _ _ _ _).2 (hb z hz), hv⟩
 
-/-- An interpolating sequence is weakly separated; here it is not assumed to be discrete, and this
-is the proof indicated after Lemma 4.1. -/
+/-- An interpolating sequence for `A_p` is weakly separated. The sequence is not assumed to be
+discrete: the proof is the one indicated after Lemma 4.1, by interpolation of the indicator of one
+point and a bound of its difference quotient. -/
 theorem IsInterpolating.isWeaklySeparated (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
     (h : IsInterpolating Ω p Γ) : IsWeaklySeparated p Γ := by
-  classical
-  obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ 0
+  obtain ⟨C, B', hC, hB', H⟩ := h.exists_apply_eq hp hΓ 0
   obtain ⟨C₂, B₂, hC₂, hB₂, H₂⟩ := hp.exists_norm_dslope_le hB'.le
   obtain ⟨c, κ, D, E, hl⟩ := hp.exists_localControl
   have hB₂pos : 0 < B₂ := hB'.trans_le hB₂
-  have : 0 < D := lt_of_lt_of_le one_pos hl.one_le_D
   have hc := hl.c_pos
   set M := C₂ * C * Real.exp (B₂ * E) with hM
   have hMpos : 0 < M := by positivity
@@ -189,10 +211,8 @@ theorem IsInterpolating.isWeaklySeparated (hp : IsHormanderWeight Ω p) (hΓ : �
     rw [neg_mul, neg_mul]
     gcongr
     exacts [min_le_left _ _, le_max_left _ _]
-  obtain ⟨f, hf, hb, hv⟩ := H 1 zero_le_one (fun x ↦ if x = z then 1 else 0) fun x _ ↦ by
-    by_cases hx : x = z <;> simp [hx]
-  have hfz : f z = 1 := by simpa using hv z hz
-  have hfw : f w = 0 := by simpa [hzw.symm] using hv w hw
+  obtain ⟨f, hf, hb, hfz, hf0⟩ := H 1 zero_le_one z hz 1 (by simp)
+  have hfw : f w = 0 := hf0 w hw hzw.symm
   have hds := H₂ (C * 1) (by positivity) f hf hb z (hΓ hz) w (hΓ hw)
   have hnorm : ‖dslope f z w‖ = ‖w - z‖⁻¹ := by
     rw [dslope_of_ne _ hzw.symm, slope_def_field, hfz, hfw, zero_sub, norm_div, norm_neg,
@@ -251,13 +271,11 @@ theorem IsWeaklySeparated.exists_summable (hp : IsHormanderWeight Ω p) (hΓ : �
         refine (hG x hxΩ).trans ?_
         gcongr
       exact Real.rpow_le_rpow_of_nonpos (by positivity) h1 (by norm_num)
-    have hvol : (MeasureTheory.volume (ball z (r z))).toReal = Real.pi * r z ^ 2 := by
-      have : 0 ≤ r z := by positivity
-      rw [Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-        ENNReal.toReal_ofReal this, ENNReal.coe_toReal, NNReal.coe_real_pi, mul_comm]
+    have hvol : MeasureTheory.volume.real (ball z (r z)) = Real.pi * r z ^ 2 :=
+      Complex.volume_real_ball z (by positivity)
     have hint := MeasureTheory.setIntegral_ge_of_const_le_real (c := m) (measurableSet_ball)
       (MeasureTheory.measure_ball_lt_top (μ := MeasureTheory.volume)).ne hle hFint.integrableOn
-    rw [MeasureTheory.measureReal_def, hvol] at hint
+    rw [hvol] at hint
     refine le_trans (le_of_eq ?_) hint
     have h4 : Real.exp (B₁ * (D * p z + E)) ^ (-4 : ℝ) =
         Real.exp (-4 * B₁ * E) * Real.exp (-4 * B₁ * D * p z) := by
@@ -297,23 +315,24 @@ theorem lemma4_1_ii (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInter
     ∃ C : ℝ, 0 < C ∧ Summable fun z : Γ ↦ Real.exp (-C * p z) :=
   (h.isWeaklySeparated hp hΓ).exists_summable hp hΓ
 
-/-- A subset of an interpolating sequence is interpolating. -/
+/-- A subset of an interpolating sequence for `A_p` is an interpolating sequence for `A_p`. -/
 theorem IsInterpolating.mono {Γ' : Set ℂ} (h : IsInterpolating Ω p Γ) (hΓ : Γ' ⊆ Γ) :
     IsInterpolating Ω p Γ' := by
-  classical
   refine Subset.antisymm ?_ ?_
   · rintro ω ⟨f, hf, hv⟩
     have : f ∈ growthSpace p Γ := h ▸ (⟨f, hf, fun _ _ ↦ rfl⟩ : f ∈ traceSpace Ω p Γ)
     obtain ⟨A, B, hA, hB, hb⟩ := this
     exact ⟨A, B, hA, hB, fun z hz ↦ hv z hz ▸ hb z (hΓ hz)⟩
   · rintro ω ⟨A, B, hA, hB, hb⟩
-    have : (fun z ↦ if z ∈ Γ' then ω z else 0) ∈ traceSpace Ω p Γ := by
+    have : Γ'.indicator ω ∈ traceSpace Ω p Γ := by
       rw [h]
       refine ⟨A, B, hA, hB, fun z _ ↦ ?_⟩
       by_cases hz : z ∈ Γ'
-      · simpa [hz] using hb z hz
-      · simp only [hz, ite_false, norm_zero]; positivity
+      · rw [indicator_of_mem hz]
+        exact hb z hz
+      · rw [indicator_of_notMem hz, norm_zero]
+        positivity
     obtain ⟨f, hf, hv⟩ := this
-    exact ⟨f, hf, fun z hz ↦ by simpa [hz] using hv z (hΓ hz)⟩
+    exact ⟨f, hf, fun z hz ↦ (hv z (hΓ hz)).trans (indicator_of_mem hz ω)⟩
 
 end HormanderTraces

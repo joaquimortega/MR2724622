@@ -11,7 +11,14 @@ public import HormanderTraces.Interpolation
 /-!
 # Sufficiency in the Main Theorem
 
-Section 4 of the paper: Lemmas 4.2 and 4.3, and the construction of the interpolating function.
+Section 4 of the paper: if `Λ` is the union of `n + 1` interpolating sequences, then
+`X^n_p(Λ) ⊆ R_Λ(A_p)` (`diffSpace_subset_traceSpace`).
+
+For a covering of `Λ` by separated discs, with centres `z ∈ S`, one constructs functions `F_z` that
+are `1` on `Λ` in the disc of `z` and `0` on the rest of `Λ` (`lemma4_2`), functions `G_z` with the
+value `e^{D p(z)}` at the points of the disc (`lemma4_3`), and polynomials `P_z` that interpolate
+the data there (`exists_local_interpolation`). The interpolating function is
+`∑_z F_z G_z P_z e^{-D p(z)}`, with `D` large.
 
 See `blueprint/M09_Sufficiency.md`.
 
@@ -26,8 +33,7 @@ See `blueprint/M09_Sufficiency.md`.
   the products at pairwise different points of the disc, rather than of its initial segments.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -44,14 +50,12 @@ private lemma exists_norm_prod_sub_le (hp : IsHormanderWeight Ω p)
       ‖∏ i ∈ s, (w - β i)‖ ≤ K * Real.exp (m * B₁ * (p w + D₀ * p z)) := by
   obtain ⟨A₁, B₁, hA₁, hB₁, hg⟩ := hp.exists_one_add_norm_le
   set K₀ : ℝ := A₁ * A₁ * Real.exp (B₁ * E₀) with hK₀
-  have hmul : ∀ x y : ℝ, 1 ≤ x → 1 ≤ y → 1 ≤ x * y := fun x y hx hy ↦
-    (one_mul 1).symm.le.trans (mul_le_mul hx hy zero_le_one (zero_le_one.trans hx))
-  have hK₀1 : 1 ≤ K₀ :=
-    hmul _ _ (hmul _ _ hA₁ hA₁) (Real.one_le_exp (mul_nonneg hB₁.le hc.E_nonneg))
+  have hK₀1 : 1 ≤ K₀ := one_le_mul_of_one_le_of_one_le
+    (one_le_mul_of_one_le_of_one_le hA₁ hA₁) (Real.one_le_exp (mul_nonneg hB₁.le hc.E_nonneg))
   refine ⟨K₀ ^ m, B₁, one_le_pow₀ hK₀1, hB₁, fun z hz w hw ι s β hs hβ ↦ ?_⟩
   have hD₀ : 0 ≤ D₀ := zero_le_one.trans hc.one_le_D
   set M : ℝ := K₀ * Real.exp (B₁ * (p w + D₀ * p z)) with hM
-  have hM1 : 1 ≤ M := hmul _ _ hK₀1 (Real.one_le_exp
+  have hM1 : 1 ≤ M := one_le_mul_of_one_le_of_one_le hK₀1 (Real.one_le_exp
     (mul_nonneg hB₁.le (add_nonneg (hc.nonneg w hw) (mul_nonneg hD₀ (hc.nonneg z hz)))))
   have hfac : ∀ i ∈ s, ‖w - β i‖ ≤ M := by
     intro i hi
@@ -108,6 +112,82 @@ private lemma IsSeparatedCover.exists_finset_iUnion (h : IsSeparatedCover p L S 
   obtain ⟨N, hN, hmem⟩ := h.exists_finset hz Finset.univ
   exact ⟨N, hN.trans_eq (by simp), fun x ↦ by simp [hmem]⟩
 
+/-- At a point `α` of the sequence outside the disc of centre `z`, the product of the `α - β`, `β`
+in a set `N` of at most `n` points of that disc, is bounded from below. -/
+private lemma IsSeparatedCover.le_norm_prod_sub (hc : LocalControl Ω p c κ D₀ E₀)
+    (hL : ∀ i, L i ⊆ Ω) (h : IsSeparatedCover p L S r a B₀ c κ) {z α : ℂ} (hz : z ∈ S)
+    (hα : α ∈ ⋃ i, L i) (hαz : α ∉ ball z (r z)) {N : Finset ℂ} (hNn : N.card ≤ n)
+    (hN : ∀ β ∈ N, β ∈ ball z (r z)) :
+    (min 1 (a * Real.exp (-B₀ * E₀)) * Real.exp (-(B₀ * D₀) * p α)) ^ n ≤
+      ‖∏ β ∈ N, (α - β)‖ := by
+  set η : ℝ := min 1 (a * Real.exp (-B₀ * E₀))
+  have hη0 : 0 < η := lt_min one_pos (mul_pos h.a_pos (Real.exp_pos _))
+  have hD₀ : 0 ≤ D₀ := zero_le_one.trans hc.one_le_D
+  obtain ⟨z', hz', hαz'⟩ := mem_iUnion₂.1 (h.cover hα)
+  have hne : z' ≠ z := fun e ↦ hαz (e ▸ hαz')
+  have hαΩ : α ∈ Ω := iUnion_subset hL hα
+  have hq0 : 0 ≤ η * Real.exp (-(B₀ * D₀) * p α) := by positivity
+  have hq1 : η * Real.exp (-(B₀ * D₀) * p α) ≤ 1 := by
+    refine (mul_le_mul (min_le_left _ _) (Real.exp_le_one_iff.2 ?_) (Real.exp_nonneg _)
+      zero_le_one).trans_eq (one_mul 1)
+    have := mul_nonneg (mul_nonneg h.B_pos.le hD₀) (hc.nonneg α hαΩ)
+    linarith
+  have hfac : ∀ β ∈ N, η * Real.exp (-(B₀ * D₀) * p α) ≤ ‖α - β‖ := by
+    intro β hβ
+    refine le_trans ?_ (h.le_norm_sub hz' hz hne hαz' (hN β hβ))
+    have hpz' := (h.near hc hL hz' hαz').2.2.2
+    calc η * Real.exp (-(B₀ * D₀) * p α)
+        ≤ a * Real.exp (-B₀ * E₀) * Real.exp (-(B₀ * D₀) * p α) := by
+          gcongr
+          exact min_le_right _ _
+      _ = a * Real.exp (-B₀ * (D₀ * p α + E₀)) := by
+        rw [mul_assoc, ← Real.exp_add]
+        ring_nf
+      _ ≤ a * Real.exp (-B₀ * p z') := by
+        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) h.a_pos.le
+        nlinarith [mul_le_mul_of_nonneg_left hpz' h.B_pos.le]
+  calc (η * Real.exp (-(B₀ * D₀) * p α)) ^ n
+      ≤ (η * Real.exp (-(B₀ * D₀) * p α)) ^ N.card := pow_le_pow_of_le_one hq0 hq1 hNn
+    _ = ∏ _β ∈ N, η * Real.exp (-(B₀ * D₀) * p α) := (Finset.prod_const _).symm
+    _ ≤ ∏ β ∈ N, ‖α - β‖ := Finset.prod_le_prod₀ (fun _ _ ↦ hq0) hfac
+    _ = ‖∏ β ∈ N, (α - β)‖ := (norm_prod _ _).symm
+
+/-- The bound of one factor `1 - Π f` of the functions of Lemma 4.2, from the bound of the product
+`Π` and that of the interpolating function `f`. Here `x = p z` and `y = p w`. -/
+private lemma norm_one_sub_mul_le {P f : ℂ} {K M B₁ B' D₀ x y : ℝ} (hK : 0 ≤ K) (hM : 0 ≤ M)
+    (hB₁ : 0 ≤ B₁) (hB' : 0 ≤ B') (hD₀ : 1 ≤ D₀) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hP : ‖P‖ ≤ K * Real.exp (n * B₁ * (y + D₀ * x))) (hf : ‖f‖ ≤ M * Real.exp (B' * y)) :
+    ‖1 - P * f‖ ≤ (1 + K * M) * Real.exp ((n * B₁ * D₀ + B') * (x + y)) := by
+  have hb : 0 ≤ n * B₁ * D₀ + B' := by positivity
+  have h1 : 1 ≤ Real.exp ((n * B₁ * D₀ + B') * (x + y)) :=
+    Real.one_le_exp (mul_nonneg hb (add_nonneg hx hy))
+  have h2 : ‖P * f‖ ≤ K * M * Real.exp ((n * B₁ * D₀ + B') * (x + y)) := by
+    rw [norm_mul]
+    refine (mul_le_mul hP hf (norm_nonneg _) (by positivity)).trans ?_
+    rw [mul_mul_mul_comm, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (mul_nonneg hK hM)
+    have hnB : 0 ≤ (n : ℝ) * B₁ := by positivity
+    have h4 := mul_le_mul_of_nonneg_left (le_mul_of_one_le_left hy hD₀) hnB
+    have h5 := mul_nonneg hB' hx
+    nlinarith
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_one, add_mul, one_mul]
+  exact add_le_add h1 h2
+
+/-- A product of factors with bounds `M i * e^{b i * t}`, `t ≥ 0`, has a bound of the same form.
+The exponent is increased by `1` so that it is positive. -/
+private lemma norm_prod_le_prod_mul_exp {g : Fin n → ℂ} {M b : Fin n → ℝ} {t : ℝ} (ht : 0 ≤ t)
+    (hM : ∀ i, 0 ≤ M i) (h : ∀ i, ‖g i‖ ≤ M i * Real.exp (b i * t)) :
+    ‖∏ i, g i‖ ≤ (∏ i, M i) * Real.exp ((∑ i, b i + 1) * t) := by
+  calc ‖∏ i, g i‖ = ∏ i, ‖g i‖ := norm_prod _ _
+    _ ≤ ∏ i, M i * Real.exp (b i * t) :=
+      Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ h i
+    _ = (∏ i, M i) * Real.exp ((∑ i, b i) * t) := by
+      rw [Finset.prod_mul_distrib, ← Real.exp_sum, Finset.sum_mul]
+    _ ≤ (∏ i, M i) * Real.exp ((∑ i, b i + 1) * t) := by
+      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (Finset.prod_nonneg fun i _ ↦ hM i)
+      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) ht
+
 /-- A holomorphic function with a bound of the form used here belongs to `A_p`. -/
 private lemma mem_hormanderAlgebra_of_le (hc : LocalControl Ω p c κ D₀ E₀) {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f Ω) {A B : ℝ}
@@ -132,8 +212,9 @@ theorem lemma4_2 (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀
   choose C B' hC hB' hex using hex
   set η : ℝ := min 1 (a * Real.exp (-B₀ * E₀))
   have hη0 : 0 < η := lt_min one_pos (mul_pos h.a_pos (Real.exp_pos _))
-  set b : Fin n → ℝ := fun i ↦ n * B₁ * D₀ + B' i with hb
-  set M : Fin n → ℝ := fun i ↦ 1 + K * (C i * η⁻¹ ^ n) with hM
+  set b : Fin n → ℝ := fun i ↦ n * B₁ * D₀ + B' i
+  set M : Fin n → ℝ := fun i ↦ 1 + K * (C i * η⁻¹ ^ n)
+  have hK0 : 0 ≤ K := zero_le_one.trans hK
   have hb0 : ∀ i, 0 ≤ b i := fun i ↦ by
     have := (hB' i).le
     positivity
@@ -148,36 +229,8 @@ theorem lemma4_2 (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀
   set P : ℂ → ℂ := fun w ↦ ∏ β ∈ N, (w - β) with hP
   set ω : ℂ → ℂ := fun x ↦ if x ∈ ball z (r z) then 0 else (P x)⁻¹ with hω
   have hlow : ∀ α ∈ ⋃ i, L i, α ∉ ball z (r z) →
-      (η * Real.exp (-(B₀ * D₀) * p α)) ^ n ≤ ‖P α‖ := by
-    intro α hα hαz
-    obtain ⟨z', hz', hαz'⟩ := mem_iUnion₂.1 (h.cover hα)
-    have hne : z' ≠ z := fun e ↦ hαz (e ▸ hαz')
-    have hαΩ : α ∈ Ω := iUnion_subset hL hα
-    have hq0 : 0 ≤ η * Real.exp (-(B₀ * D₀) * p α) := by positivity
-    have hq1 : η * Real.exp (-(B₀ * D₀) * p α) ≤ 1 := by
-      refine (mul_le_mul (min_le_left _ _) (Real.exp_le_one_iff.2 ?_) (Real.exp_nonneg _)
-        zero_le_one).trans_eq (one_mul 1)
-      have := mul_nonneg (mul_nonneg h.B_pos.le hD₀) (hc.nonneg α hαΩ)
-      linarith
-    have hfac : ∀ β ∈ N, η * Real.exp (-(B₀ * D₀) * p α) ≤ ‖α - β‖ := by
-      intro β hβ
-      refine le_trans ?_ (h.le_norm_sub hz' hz hne hαz' ((hN β).1 hβ).2)
-      have hpz' := (h.near hc hL hz' hαz').2.2.2
-      calc η * Real.exp (-(B₀ * D₀) * p α)
-          ≤ a * Real.exp (-B₀ * E₀) * Real.exp (-(B₀ * D₀) * p α) := by
-            gcongr
-            exact min_le_right _ _
-        _ = a * Real.exp (-B₀ * (D₀ * p α + E₀)) := by
-          rw [mul_assoc, ← Real.exp_add]
-          ring_nf
-        _ ≤ a * Real.exp (-B₀ * p z') := by
-          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) h.a_pos.le
-          nlinarith [mul_le_mul_of_nonneg_left hpz' h.B_pos.le]
-    calc (η * Real.exp (-(B₀ * D₀) * p α)) ^ n
-        ≤ (η * Real.exp (-(B₀ * D₀) * p α)) ^ N.card := pow_le_pow_of_le_one hq0 hq1 hNn
-      _ = ∏ _β ∈ N, η * Real.exp (-(B₀ * D₀) * p α) := (Finset.prod_const _).symm
-      _ ≤ ∏ β ∈ N, ‖α - β‖ := Finset.prod_le_prod₀ (fun _ _ ↦ hq0) hfac
-      _ = ‖P α‖ := (norm_prod _ _).symm
+      (η * Real.exp (-(B₀ * D₀) * p α)) ^ n ≤ ‖P α‖ := fun α hα hαz ↦
+    h.le_norm_prod_sub hc hL hz hα hαz hNn fun β hβ ↦ ((hN β).1 hβ).2
   have hωle : ∀ α ∈ ⋃ i, L i, ‖ω α‖ ≤ η⁻¹ ^ n * Real.exp (n * (B₀ * D₀) * p α) := by
     intro α hα
     by_cases hαz : α ∈ ball z (r z)
@@ -202,43 +255,13 @@ theorem lemma4_2 (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀
     intro w hw
     have hpz := hc.nonneg z hzΩ
     have hpw := hc.nonneg w hw
-    have hfac : ∀ i, ‖1 - P w * f i w‖ ≤ M i * Real.exp (b i * (p z + p w)) := by
-      intro i
-      have hPw : ‖P w‖ ≤ K * Real.exp (n * B₁ * (p w + D₀ * p z)) :=
-        hprod z hzΩ w hw N id hNn fun β hβ ↦
-          ⟨(h.near hc hL hz ((hN β).1 hβ).2).2.1, (h.near hc hL hz ((hN β).1 hβ).2).2.2.1⟩
-      have h1 : 1 ≤ Real.exp (b i * (p z + p w)) :=
-        Real.one_le_exp (mul_nonneg (hb0 i) (add_nonneg hpz hpw))
-      have h2 : ‖P w * f i w‖ ≤ K * (C i * η⁻¹ ^ n) * Real.exp (b i * (p z + p w)) := by
-        have hCi := (hC i).le
-        rw [norm_mul]
-        refine (mul_le_mul hPw (hfb i w hw) (norm_nonneg _) (by positivity)).trans ?_
-        rw [mul_mul_mul_comm, ← Real.exp_add]
-        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
-        have hnB : 0 ≤ (n : ℝ) * B₁ := by positivity
-        have h3 : p w ≤ D₀ * p w := le_mul_of_one_le_left hpw hc.one_le_D
-        have h4 := mul_le_mul_of_nonneg_left h3 hnB
-        have h5 := mul_nonneg (hB' i).le hpz
-        simp only [hb]
-        nlinarith
-      calc ‖1 - P w * f i w‖ ≤ ‖(1 : ℂ)‖ + ‖P w * f i w‖ := norm_sub_le _ _
-        _ ≤ Real.exp (b i * (p z + p w))
-            + K * (C i * η⁻¹ ^ n) * Real.exp (b i * (p z + p w)) := by
-          rw [norm_one]
-          exact add_le_add h1 h2
-        _ = M i * Real.exp (b i * (p z + p w)) := by
-          simp only [hM]
-          ring
-    calc ‖F w‖ = ∏ i, ‖1 - P w * f i w‖ := norm_prod _ _
-      _ ≤ ∏ i, M i * Real.exp (b i * (p z + p w)) :=
-        Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hfac i
-      _ = (∏ i, M i) * Real.exp ((∑ i, b i) * (p z + p w)) := by
-        rw [Finset.prod_mul_distrib, ← Real.exp_sum, Finset.sum_mul]
-      _ ≤ (∏ i, M i) * Real.exp ((∑ i, b i + 1) * (p z + p w)) := by
-        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_)
-          (Finset.prod_nonneg fun i _ ↦ (hM0 i).le)
-        exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
-          (add_nonneg hpz hpw)
+    have hPw : ‖P w‖ ≤ K * Real.exp (n * B₁ * (p w + D₀ * p z)) :=
+      hprod z hzΩ w hw N id hNn fun β hβ ↦
+        ⟨(h.near hc hL hz ((hN β).1 hβ).2).2.1, (h.near hc hL hz ((hN β).1 hβ).2).2.2.1⟩
+    have hfac : ∀ i, ‖1 - P w * f i w‖ ≤ M i * Real.exp (b i * (p z + p w)) := fun i ↦
+      norm_one_sub_mul_le hK0 (mul_nonneg (hC i).le (by positivity)) hB₁.le (hB' i).le
+        hc.one_le_D hpz hpw hPw (hfb i w hw)
+    exact norm_prod_le_prod_mul_exp (add_nonneg hpz hpw) (fun i ↦ (hM0 i).le) hfac
   refine ⟨F, mem_hormanderAlgebra_of_le hc hFd (A := (∏ i, M i) *
       Real.exp ((∑ i, b i + 1) * p z)) (B := ∑ i, b i + 1) fun w hw ↦ ?_,
     fun x hx ↦ ?_, fun x hx ↦ ?_, hFb⟩
@@ -311,6 +334,186 @@ private lemma exists_norm_div_prod_le (hp : IsHormanderWeight Ω p) (n : ℕ) {B
     (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hB'' h0)) (Real.exp_nonneg _)
     (mul_nonneg hsumC hA)
 
+/-- The coefficient of the correction in Lemma 4.3. If `H` has the value `e^{D p(z)}` on a set `N`
+of at most `n` points of the disc of centre `z`, and `α ∉ N` is another point of the disc, then
+`(e^{D p(z)} - H α) / ∏ β ∈ N, (α - β)` is bounded in terms of `p α` only, with constants that do
+not depend on `z` (Proposition 2.1). -/
+private lemma exists_norm_correction_le (hp : IsHormanderWeight Ω p)
+    (hc : LocalControl Ω p c κ D₀ E₀) (hL : ∀ i, L i ⊆ Ω)
+    (h : IsSeparatedCover p L S r a B₀ c κ) (n' : ℕ) {A B D D' : ℝ} (hA : 0 < A) (hB : 0 ≤ B)
+    (hD : 0 < D) (hD' : 0 < D') :
+    ∃ A' B' : ℝ, 0 < A' ∧ 0 < B' ∧ ∀ z ∈ S, ∀ H : ℂ → ℂ, DifferentiableOn ℂ H Ω →
+      (∀ w ∈ Ω, ‖H w‖ ≤ A * Real.exp (B * p z) * Real.exp (D' * p w)) →
+      ∀ N : Finset ℂ, N.card ≤ n' → (∀ β ∈ N, β ∈ ball z (r z)) →
+      (∀ β ∈ N, H β = Real.exp (D * p z)) → ∀ α ∈ ball z (r z), α ∉ N →
+        ‖(Real.exp (D * p z) - H α) / ∏ β ∈ N, (α - β)‖ ≤ A' * Real.exp (B' * p α) := by
+  have hD₀ : 0 < D₀ := zero_lt_one.trans_le hc.one_le_D
+  have hE₀ := hc.E_nonneg
+  obtain ⟨C, B'', hC, hB'', hdd⟩ := exists_norm_div_prod_le hp n' hD'.le
+  set κ₁ : ℝ := B + D + B'' * (n' + 1) * D₀ with hκ₁
+  have hκ₁0 : 0 < κ₁ := by positivity
+  set A' : ℝ := C * (A + 1) * Real.exp (B'' * (n' + 1) * E₀ + κ₁ * E₀) with hA'
+  refine ⟨A', κ₁ * D₀, by positivity, by positivity,
+    fun z hz H hHd hHb N hNn hNball hHN α hαb hαN ↦ ?_⟩
+  have hzΩ : z ∈ Ω := iUnion_subset hL (h.subset hz)
+  have hpz := hc.nonneg z hzΩ
+  obtain ⟨-, hαΩ, -, hpzα⟩ := h.near hc hL hz hαb
+  set g : ℂ → ℂ := fun w ↦ Real.exp (D * p z) - H w with hg
+  have hgb : ∀ w ∈ Ω, ‖g w‖ ≤ ((A + 1) * Real.exp ((B + D) * p z)) * Real.exp (D' * p w) := by
+    intro w hw
+    have hpw := hc.nonneg w hw
+    have h1 : Real.exp (D * p z) ≤ Real.exp ((B + D) * p z) * Real.exp (D' * p w) := by
+      rw [← Real.exp_add, Real.exp_le_exp]
+      nlinarith [mul_nonneg hB hpz, mul_nonneg hD'.le hpw]
+    have h2 : A * Real.exp (B * p z) ≤ A * Real.exp ((B + D) * p z) := by
+      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hA.le
+      nlinarith [mul_nonneg hD.le hpz]
+    calc ‖g w‖ ≤ ‖(Real.exp (D * p z) : ℂ)‖ + ‖H w‖ := norm_sub_le _ _
+      _ ≤ Real.exp ((B + D) * p z) * Real.exp (D' * p w)
+          + A * Real.exp ((B + D) * p z) * Real.exp (D' * p w) := by
+        rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
+        exact add_le_add h1 ((hHb w hw).trans (mul_le_mul_of_nonneg_right h2 (Real.exp_nonneg _)))
+      _ = _ := by ring
+  have hNΩ : ↑N ⊆ Ω := fun β hβ ↦ (h.near hc hL hz (hNball β hβ)).2.1
+  have hgN : ∀ β ∈ N, g β = 0 := fun β hβ ↦ by simp [hg, hHN β hβ]
+  have h1 := hdd _ (by positivity) g ((differentiableOn_const _).sub hHd) hgb N hNn hNΩ α
+    hαΩ hαN hgN
+  have hsum : p α + ∑ β ∈ N, p β ≤ (n' + 1) * (D₀ * p z + E₀) := by
+    have h2 : ∑ β ∈ N, p β ≤ N.card • (D₀ * p z + E₀) :=
+      Finset.sum_le_card_nsmul _ _ _ fun β hβ ↦ (h.near hc hL hz (hNball β hβ)).2.2.1
+    rw [nsmul_eq_mul] at h2
+    have h3 : (N.card : ℝ) * (D₀ * p z + E₀) ≤ n' * (D₀ * p z + E₀) :=
+      mul_le_mul_of_nonneg_right (Nat.cast_le.2 hNn) (add_nonneg (mul_nonneg hD₀.le hpz) hE₀)
+    linarith [(h.near hc hL hz hαb).2.2.1]
+  have hexp : Real.exp ((B + D) * p z) * Real.exp (B'' * (p α + ∑ β ∈ N, p β))
+      ≤ Real.exp (B'' * (n' + 1) * E₀ + κ₁ * E₀) * Real.exp (κ₁ * D₀ * p α) := by
+    rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+    have h4 := mul_le_mul_of_nonneg_left hsum hB''.le
+    have h5 := mul_le_mul_of_nonneg_left hpzα hκ₁0.le
+    have h6 : κ₁ * p z = (B + D) * p z + B'' * (n' + 1) * D₀ * p z := by
+      rw [hκ₁]
+      ring
+    linear_combination h4 + h5 + h6
+  refine h1.trans ?_
+  calc C * ((A + 1) * Real.exp ((B + D) * p z)) * Real.exp (B'' * (p α + ∑ β ∈ N, p β))
+      = C * (A + 1) * (Real.exp ((B + D) * p z)
+        * Real.exp (B'' * (p α + ∑ β ∈ N, p β))) := by ring
+    _ ≤ C * (A + 1) * (Real.exp (B'' * (n' + 1) * E₀ + κ₁ * E₀)
+        * Real.exp (κ₁ * D₀ * p α)) := mul_le_mul_of_nonneg_left hexp (by positivity)
+    _ = A' * Real.exp (κ₁ * D₀ * p α) := by
+      rw [hA']
+      ring
+
+/-- The bound of the corrected function `H + Π h` of Lemma 4.3. Here `x = p z` and `y = p w`; the
+exponent `B` of `e^{p z}` is not changed by the correction. -/
+private lemma norm_add_mul_le {H P f : ℂ} {A K M B B₁ D' D'' D₀ x y : ℝ} (hA : 0 ≤ A)
+    (hK : 0 ≤ K) (hM : 0 ≤ M) (hB₁ : 0 ≤ B₁) (hD' : 0 ≤ D') (hD'' : 0 ≤ D'')
+    (hB : n * B₁ * D₀ ≤ B) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hH : ‖H‖ ≤ A * Real.exp (B * x) * Real.exp (D' * y))
+    (hP : ‖P‖ ≤ K * Real.exp (n * B₁ * (y + D₀ * x))) (hf : ‖f‖ ≤ M * Real.exp (D'' * y)) :
+    ‖H + P * f‖ ≤ (A + M * K) * Real.exp (B * x) * Real.exp ((D' + D'' + n * B₁) * y) := by
+  set D₂ : ℝ := D' + D'' + n * B₁ with hD₂
+  have hnB : 0 ≤ (n : ℝ) * B₁ := by positivity
+  have h1 : ‖H‖ ≤ A * (Real.exp (B * x) * Real.exp (D₂ * y)) := by
+    refine hH.trans ?_
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
+      (mul_le_mul_of_nonneg_right ?_ hy)) (Real.exp_nonneg _)) hA
+    linarith
+  have h2 : ‖P * f‖ ≤ M * K * (Real.exp (B * x) * Real.exp (D₂ * y)) := by
+    rw [norm_mul]
+    refine (mul_le_mul hP hf (norm_nonneg _) (by positivity)).trans ?_
+    rw [mul_comm M K, mul_mul_mul_comm, ← Real.exp_add, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (mul_nonneg hK hM)
+    have h3 := mul_le_mul_of_nonneg_right hB hx
+    have h4 := mul_nonneg hD' hy
+    rw [hD₂]
+    linear_combination h3 + h4
+  refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
+  ring
+
+/-- The step of the induction of Lemma 4.3: from functions with the value `e^{D p(z)}` at the points
+of the first `m` sequences in the disc of centre `z`, one obtains such functions for the first
+`m + 1` sequences, with the same exponent `B` of `e^{p(z)}`. -/
+private lemma exists_of_lt_succ (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀ E₀)
+    (hL : ∀ i, L i ⊆ Ω) (hint : ∀ i, IsInterpolating Ω p (L i))
+    (h : IsSeparatedCover p L S r a B₀ c κ) {K B₁ B D : ℝ} (hK : 1 ≤ K) (hB₁ : 0 < B₁)
+    (hprod : ∀ z ∈ Ω, ∀ w ∈ Ω, ∀ {ι : Type} (s : Finset ι) (β : ι → ℂ),
+      s.card ≤ n → (∀ i ∈ s, β i ∈ Ω ∧ p (β i) ≤ D₀ * p z + E₀) →
+      ‖∏ i ∈ s, (w - β i)‖ ≤ K * Real.exp (n * B₁ * (p w + D₀ * p z)))
+    (hB : n * B₁ * D₀ ≤ B) (hD : 0 < D) {m : ℕ} (hm : m < n) {A D' : ℝ} (hA : 0 < A)
+    (hD' : 0 < D')
+    (ih : ∀ z ∈ S, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H Ω ∧
+      (∀ i : Fin n, (i : ℕ) < m → ∀ x ∈ L i, x ∈ ball z (r z) → H x = Real.exp (D * p z)) ∧
+      ∀ w ∈ Ω, ‖H w‖ ≤ A * Real.exp (B * p z) * Real.exp (D' * p w)) :
+    ∃ A₂ D₂ : ℝ, 0 < A₂ ∧ 0 < D₂ ∧ ∀ z ∈ S, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H Ω ∧
+      (∀ i : Fin n, (i : ℕ) < m + 1 → ∀ x ∈ L i, x ∈ ball z (r z) → H x = Real.exp (D * p z)) ∧
+      ∀ w ∈ Ω, ‖H w‖ ≤ A₂ * Real.exp (B * p z) * Real.exp (D₂ * p w) := by
+  have hD₀ : 0 ≤ D₀ := zero_le_one.trans hc.one_le_D
+  have hB0 : 0 ≤ B := le_trans (by positivity) hB
+  set im : Fin n := ⟨m, hm⟩
+  obtain ⟨A', B', hA', -, hcorr⟩ := exists_norm_correction_le hp hc hL h n hA hB0 hD hD'
+  obtain ⟨Ch, Dh, hCh, hDh, hex⟩ := (hint im).exists_apply_eq hp (hL im) B'
+  have hnB : 0 ≤ (n : ℝ) * B₁ := by positivity
+  have hK0 : 0 ≤ K := zero_le_one.trans hK
+  have hM : 0 ≤ Ch * A' := by positivity
+  have hextra : 0 ≤ Ch * A' * K := mul_nonneg hM hK0
+  refine ⟨A + Ch * A' * K, D' + Dh + n * B₁, add_pos_of_pos_of_nonneg hA hextra,
+    by positivity, fun z hz ↦ ?_⟩
+  obtain ⟨H, hHd, hHv, hHb⟩ := ih z hz
+  have hzΩ : z ∈ Ω := iUnion_subset hL (h.subset hz)
+  have hpz := hc.nonneg z hzΩ
+  obtain ⟨N, hNc, hN⟩ := h.exists_finset hz (Finset.univ.filter fun i : Fin n ↦ (i : ℕ) < m)
+  have hNn : N.card ≤ n := hNc.trans ((Finset.card_le_univ _).trans_eq (Fintype.card_fin n))
+  have hNball : ∀ β ∈ N, β ∈ ball z (r z) := fun β hβ ↦ ((hN β).1 hβ).2
+  have hHN : ∀ x ∈ N, H x = Real.exp (D * p z) := by
+    intro x hx
+    obtain ⟨⟨i, hi, hxi⟩, hxb⟩ := (hN x).1 hx
+    exact hHv i (Finset.mem_filter.1 hi).2 x hxi hxb
+  have hsplit : ∀ i : Fin n, (i : ℕ) < m + 1 → ∀ x ∈ L i, x ∈ ball z (r z) →
+      x ∈ N ∨ x ∈ L im := by
+    intro i hi x hx hxb
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | hi'
+    · exact .inl ((hN x).2 ⟨⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ _, hi'⟩, hx⟩, hxb⟩)
+    · exact .inr ((Fin.ext hi' : i = im) ▸ hx)
+  by_cases hα : ∃ α ∈ L im, α ∈ ball z (r z) ∧ α ∉ N
+  swap
+  · refine ⟨H, hHd, fun i hi x hx hxb ↦ ?_, fun w hw ↦ (hHb w hw).trans ?_⟩
+    · rcases hsplit i hi x hx hxb with hxN | hxm
+      · exact hHN x hxN
+      · exact hHN x (by_contra fun hxN ↦ hα ⟨x, hxm, hxb, hxN⟩)
+    · have hpw := hc.nonneg w hw
+      refine mul_le_mul (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hextra)
+        (Real.exp_nonneg _)) (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right ?_ hpw))
+        (Real.exp_nonneg _) (mul_nonneg (add_nonneg hA.le hextra) (Real.exp_nonneg _))
+      linarith
+  obtain ⟨α, hαL, hαb, hαN⟩ := hα
+  set P : ℂ → ℂ := fun w ↦ ∏ β ∈ N, (w - β) with hP
+  have hPα : P α ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun β hβ ↦ sub_ne_zero.2 fun e ↦ hαN (e ▸ hβ)
+  set y : ℂ := (Real.exp (D * p z) - H α) / P α with hy
+  obtain ⟨f, hfd, hfb, hfα, -⟩ :=
+    hex A' hA'.le α hαL y (hcorr z hz H hHd hHb N hNn hNball hHN α hαb hαN)
+  have hPd : Differentiable ℂ P := by
+    rw [hP]
+    fun_prop
+  refine ⟨fun w ↦ H w + P w * f w, hHd.add (hPd.differentiableOn.mul hfd),
+    fun i hi x hx hxb ↦ ?_, fun w hw ↦ ?_⟩
+  · have hN0 : ∀ x ∈ N, H x + P x * f x = Real.exp (D * p z) := fun x hx ↦ by
+      have hPx : P x = 0 := Finset.prod_eq_zero hx (sub_self x)
+      rw [hPx, zero_mul, add_zero, hHN x hx]
+    rcases hsplit i hi x hx hxb with hxN | hxm
+    · exact hN0 x hxN
+    by_cases hxN : x ∈ N
+    · exact hN0 x hxN
+    have hxα : x = α := h.subsingleton im z hz ⟨hxm, hxb⟩ ⟨hαL, hαb⟩
+    change H x + P x * f x = _
+    rw [hxα, hfα, hy, mul_div_cancel₀ _ hPα, add_sub_cancel]
+  · exact norm_add_mul_le hA.le hK0 hM hB₁.le hD'.le hDh.le hB hpz (hc.nonneg w hw) (hHb w hw)
+      (hprod z hzΩ w hw N id hNn fun β hβ ↦
+        ⟨(h.near hc hL hz (hNball β hβ)).2.1, (h.near hc hL hz (hNball β hβ)).2.2.1⟩)
+      (hfb w hw)
+
 /-- The induction of Lemma 4.3: functions with the value `e^{D p(z)}` at the points of the first
 `m` sequences in the disc of centre `z`. -/
 private lemma exists_of_lt (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀ E₀)
@@ -319,7 +522,7 @@ private lemma exists_of_lt (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p
     (hprod : ∀ z ∈ Ω, ∀ w ∈ Ω, ∀ {ι : Type} (s : Finset ι) (β : ι → ℂ),
       s.card ≤ n → (∀ i ∈ s, β i ∈ Ω ∧ p (β i) ≤ D₀ * p z + E₀) →
       ‖∏ i ∈ s, (w - β i)‖ ≤ K * Real.exp (n * B₁ * (p w + D₀ * p z)))
-    (hB : n * B₁ * D₀ ≤ B) (hB0 : 0 ≤ B) (hD : 0 < D) (m : ℕ) (hm : m ≤ n) :
+    (hB : n * B₁ * D₀ ≤ B) (hD : 0 < D) (m : ℕ) (hm : m ≤ n) :
     ∃ A D' : ℝ, 0 < A ∧ 0 < D' ∧ ∀ z ∈ S, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H Ω ∧
       (∀ i : Fin n, (i : ℕ) < m → ∀ x ∈ L i, x ∈ ball z (r z) → H x = Real.exp (D * p z)) ∧
       ∀ w ∈ Ω, ‖H w‖ ≤ A * Real.exp (B * p z) * Real.exp (D' * p w) := by
@@ -330,156 +533,8 @@ private lemma exists_of_lt (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p
     rw [norm_zero]
     positivity
   | succ m ih =>
-    have hD₀ : 0 ≤ D₀ := zero_le_one.trans hc.one_le_D
-    have hE₀ := hc.E_nonneg
     obtain ⟨A, D', hA, hD', ih⟩ := ih (Nat.le_of_succ_le hm)
-    set im : Fin n := ⟨m, hm⟩
-    obtain ⟨C, B'', hC, hB'', hdd⟩ := exists_norm_div_prod_le hp n hD'.le
-    set κ₁ : ℝ := B + D + B'' * (n + 1) * D₀ with hκ₁
-    have hκ₁0 : 0 < κ₁ := by positivity
-    set A'' : ℝ := C * (A + 1) * Real.exp (B'' * (n + 1) * E₀ + κ₁ * E₀) with hA''
-    have hA''0 : 0 < A'' := by positivity
-    obtain ⟨Ch, Dh, hCh, hDh, hex⟩ := (hint im).exists_const hp (hL im) (κ₁ * D₀)
-    set A₂ : ℝ := A + Ch * A'' * K with hA₂
-    set D₂ : ℝ := D' + Dh + n * B₁ with hD₂
-    have hnB : 0 ≤ (n : ℝ) * B₁ := by positivity
-    have : 0 ≤ K := zero_le_one.trans hK
-    have hextra : 0 ≤ Ch * A'' * K := by positivity
-    have hA₂0 : 0 < A₂ := add_pos_of_pos_of_nonneg hA hextra
-    have hD₂0 : 0 < D₂ := by positivity
-    refine ⟨A₂, D₂, hA₂0, hD₂0, fun z hz ↦ ?_⟩
-    obtain ⟨H, hHd, hHv, hHb⟩ := ih z hz
-    have hzΩ : z ∈ Ω := iUnion_subset hL (h.subset hz)
-    have hpz := hc.nonneg z hzΩ
-    obtain ⟨N, hNc, hN⟩ := h.exists_finset hz (Finset.univ.filter fun i : Fin n ↦ (i : ℕ) < m)
-    have hNn : N.card ≤ n := hNc.trans ((Finset.card_le_univ _).trans_eq (Fintype.card_fin n))
-    have hNball : ∀ β ∈ N, β ∈ ball z (r z) := fun β hβ ↦ ((hN β).1 hβ).2
-    have hHN : ∀ x ∈ N, H x = Real.exp (D * p z) := by
-      intro x hx
-      obtain ⟨⟨i, hi, hxi⟩, hxb⟩ := (hN x).1 hx
-      exact hHv i (Finset.mem_filter.1 hi).2 x hxi hxb
-    have hsplit : ∀ i : Fin n, (i : ℕ) < m + 1 → ∀ x ∈ L i, x ∈ ball z (r z) →
-        x ∈ N ∨ x ∈ L im := by
-      intro i hi x hx hxb
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | hi'
-      · exact .inl ((hN x).2 ⟨⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ _, hi'⟩, hx⟩, hxb⟩)
-      · exact .inr ((Fin.ext hi' : i = im) ▸ hx)
-    by_cases hα : ∃ α ∈ L im, α ∈ ball z (r z) ∧ α ∉ N
-    swap
-    · refine ⟨H, hHd, fun i hi x hx hxb ↦ ?_, fun w hw ↦ (hHb w hw).trans ?_⟩
-      · rcases hsplit i hi x hx hxb with hxN | hxm
-        · exact hHN x hxN
-        · exact hHN x (by_contra fun hxN ↦ hα ⟨x, hxm, hxb, hxN⟩)
-      · have hpw := hc.nonneg w hw
-        refine mul_le_mul (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hextra)
-          (Real.exp_nonneg _)) (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right ?_ hpw))
-          (Real.exp_nonneg _) (mul_nonneg hA₂0.le (Real.exp_nonneg _))
-        linarith
-    obtain ⟨α, hαL, hαb, hαN⟩ := hα
-    obtain ⟨-, hαΩ, hpα, hpzα⟩ := h.near hc hL hz hαb
-    set P : ℂ → ℂ := fun w ↦ ∏ β ∈ N, (w - β) with hP
-    have hPα : P α ≠ 0 :=
-      Finset.prod_ne_zero_iff.2 fun β hβ ↦ sub_ne_zero.2 fun e ↦ hαN (e ▸ hβ)
-    set g : ℂ → ℂ := fun w ↦ Real.exp (D * p z) - H w with hg
-    set y : ℂ := g α / P α with hy
-    have hyle : ‖y‖ ≤ A'' * Real.exp (κ₁ * D₀ * p α) := by
-      have hgb : ∀ w ∈ Ω, ‖g w‖ ≤
-          ((A + 1) * Real.exp ((B + D) * p z)) * Real.exp (D' * p w) := by
-        intro w hw
-        have hpw := hc.nonneg w hw
-        have h1 : Real.exp (D * p z) ≤ Real.exp ((B + D) * p z) * Real.exp (D' * p w) := by
-          rw [← Real.exp_add, Real.exp_le_exp]
-          nlinarith [mul_nonneg hB0 hpz, mul_nonneg hD'.le hpw]
-        have h2 : A * Real.exp (B * p z) ≤ A * Real.exp ((B + D) * p z) := by
-          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hA.le
-          nlinarith [mul_nonneg hD.le hpz]
-        calc ‖g w‖ ≤ ‖(Real.exp (D * p z) : ℂ)‖ + ‖H w‖ := norm_sub_le _ _
-          _ ≤ Real.exp ((B + D) * p z) * Real.exp (D' * p w)
-              + A * Real.exp ((B + D) * p z) * Real.exp (D' * p w) := by
-            rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
-            exact add_le_add h1
-              ((hHb w hw).trans (mul_le_mul_of_nonneg_right h2 (Real.exp_nonneg _)))
-          _ = _ := by ring
-      have hNΩ : ↑N ⊆ Ω := fun β hβ ↦ (h.near hc hL hz (hNball β hβ)).2.1
-      have hgN : ∀ β ∈ N, g β = 0 := fun β hβ ↦ by simp [hg, hHN β hβ]
-      have h1 := hdd _ (by positivity) g ((differentiableOn_const _).sub hHd) hgb N hNn hNΩ α
-        hαΩ hαN hgN
-      have hsum : p α + ∑ β ∈ N, p β ≤ (n + 1) * (D₀ * p z + E₀) := by
-        have h2 : ∑ β ∈ N, p β ≤ N.card • (D₀ * p z + E₀) :=
-          Finset.sum_le_card_nsmul _ _ _ fun β hβ ↦ (h.near hc hL hz (hNball β hβ)).2.2.1
-        rw [nsmul_eq_mul] at h2
-        have h3 : (N.card : ℝ) * (D₀ * p z + E₀) ≤ n * (D₀ * p z + E₀) :=
-          mul_le_mul_of_nonneg_right (Nat.cast_le.2 hNn) (add_nonneg (mul_nonneg hD₀ hpz) hE₀)
-        linarith
-      have hexp : Real.exp ((B + D) * p z) * Real.exp (B'' * (p α + ∑ β ∈ N, p β))
-          ≤ Real.exp (B'' * (n + 1) * E₀ + κ₁ * E₀) * Real.exp (κ₁ * D₀ * p α) := by
-        rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-        have h4 := mul_le_mul_of_nonneg_left hsum hB''.le
-        have h5 := mul_le_mul_of_nonneg_left hpzα hκ₁0.le
-        have h6 : κ₁ * p z = (B + D) * p z + B'' * (n + 1) * D₀ * p z := by
-          rw [hκ₁]
-          ring
-        linear_combination h4 + h5 + h6
-      refine h1.trans ?_
-      calc C * ((A + 1) * Real.exp ((B + D) * p z)) * Real.exp (B'' * (p α + ∑ β ∈ N, p β))
-          = C * (A + 1) * (Real.exp ((B + D) * p z)
-            * Real.exp (B'' * (p α + ∑ β ∈ N, p β))) := by ring
-        _ ≤ C * (A + 1) * (Real.exp (B'' * (n + 1) * E₀ + κ₁ * E₀)
-            * Real.exp (κ₁ * D₀ * p α)) := mul_le_mul_of_nonneg_left hexp (by positivity)
-        _ = A'' * Real.exp (κ₁ * D₀ * p α) := by
-          rw [hA'']
-          ring
-    set ω : ℂ → ℂ := fun x ↦ if x = α then y else 0 with hω
-    have hωle : ∀ x ∈ L im, ‖ω x‖ ≤ A'' * Real.exp (κ₁ * D₀ * p x) := by
-      intro x _
-      by_cases hx : x = α
-      · simpa [hω, hx] using hyle
-      · simp only [hω, ite_eq_right hx, norm_zero]
-        positivity
-    obtain ⟨f, hfd, hfb, hfv⟩ := hex A'' hA''0.le ω hωle
-    have hPd : Differentiable ℂ P := by
-      rw [hP]
-      fun_prop
-    refine ⟨fun w ↦ H w + P w * f w, hHd.add (hPd.differentiableOn.mul hfd),
-      fun i hi x hx hxb ↦ ?_, fun w hw ↦ ?_⟩
-    · have hN0 : ∀ x ∈ N, H x + P x * f x = Real.exp (D * p z) := fun x hx ↦ by
-        have hPx : P x = 0 := Finset.prod_eq_zero hx (sub_self x)
-        rw [hPx, zero_mul, add_zero, hHN x hx]
-      rcases hsplit i hi x hx hxb with hxN | hxm
-      · exact hN0 x hxN
-      by_cases hxN : x ∈ N
-      · exact hN0 x hxN
-      have hxα : x = α := h.subsingleton im z hz ⟨hxm, hxb⟩ ⟨hαL, hαb⟩
-      have hfα : f α = y := by
-        rw [hfv α hαL]
-        simp [hω]
-      change H x + P x * f x = _
-      rw [hxα, hfα, hy, mul_div_cancel₀ _ hPα]
-      simp [hg]
-    · have hpw := hc.nonneg w hw
-      have hPw : ‖P w‖ ≤ K * Real.exp (n * B₁ * (p w + D₀ * p z)) :=
-        hprod z hzΩ w hw N id hNn fun β hβ ↦
-          ⟨(h.near hc hL hz (hNball β hβ)).2.1, (h.near hc hL hz (hNball β hβ)).2.2.1⟩
-      have h1 : ‖H w‖ ≤ A * (Real.exp (B * p z) * Real.exp (D₂ * p w)) := by
-        refine (hHb w hw).trans ?_
-        rw [mul_assoc]
-        refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2
-          (mul_le_mul_of_nonneg_right ?_ hpw)) (Real.exp_nonneg _)) hA.le
-        linarith
-      have h2 : ‖P w * f w‖ ≤ Ch * A'' * K * (Real.exp (B * p z) * Real.exp (D₂ * p w)) := by
-        rw [norm_mul]
-        refine (mul_le_mul hPw (hfb w hw) (norm_nonneg _) (by positivity)).trans ?_
-        rw [mul_comm (Ch * A'') K, mul_mul_mul_comm, ← Real.exp_add, ← Real.exp_add]
-        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity)
-        have h3 := mul_le_mul_of_nonneg_right hB hpz
-        have h4 := mul_nonneg hD'.le hpw
-        rw [hD₂]
-        linear_combination h3 + h4
-      calc ‖H w + P w * f w‖ ≤ ‖H w‖ + ‖P w * f w‖ := norm_add_le _ _
-        _ ≤ A₂ * Real.exp (B * p z) * Real.exp (D₂ * p w) := by
-          refine (add_le_add h1 h2).trans_eq ?_
-          rw [hA₂]
-          ring
+    exact exists_of_lt_succ hp hc hL hint h hK hB₁ hprod hB hD hm hA hD' ih
 
 /-- The bound of Newton's polynomial in terms of bounds of the divided differences and of the
 products at its nodes. -/
@@ -523,7 +578,7 @@ theorem lemma4_3 (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀
   have : 0 ≤ (n : ℝ) * B₁ * D₀ := by positivity
   refine ⟨n * B₁ * D₀ + 1, by positivity, fun D hD ↦ ?_⟩
   obtain ⟨A, D', hA, hD', hH⟩ := exists_of_lt hp hc hL hint h hK hB₁ hprod
-    (B := n * B₁ * D₀ + 1) (le_add_of_nonneg_right zero_le_one) (by positivity) hD n le_rfl
+    (B := n * B₁ * D₀ + 1) (le_add_of_nonneg_right zero_le_one) hD n le_rfl
   refine ⟨A, D', hA, hD', fun z hz ↦ ?_⟩
   obtain ⟨H, hHd, hHv, hHb⟩ := hH z hz
   refine ⟨H, mem_hormanderAlgebra_of_le hc hHd (A := A * Real.exp ((n * B₁ * D₀ + 1) * p z))
@@ -531,8 +586,45 @@ theorem lemma4_3 (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀
   obtain ⟨i, hi⟩ := mem_iUnion.1 hx.1
   exact hHv i i.isLt x hi hx.2
 
-/-- The polynomials `P_λ` that interpolate a sequence of `X^n_p(Λ)`, `Λ = ⋃ i, L i`, at the points
-of the disc `D_λ`. -/
+/-- The divided differences of order at most `n` of a sequence of `X^n_p(Λ)` at the points of a
+disc of the covering are bounded in terms of the weight at the centre. -/
+private lemma exists_norm_divDiff_le_of_mem_ball {L : Fin (n + 1) → Set ℂ}
+    (hp : IsHormanderWeight Ω p) (hc : LocalControl Ω p c κ D₀ E₀) (hL : ∀ i, L i ⊆ Ω)
+    (h : IsSeparatedCover p L S r a B₀ c κ) {ω : ℂ → ℂ}
+    (hω : ω ∈ diffSpace divDiff p (⋃ i, L i) n) :
+    ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ z ∈ S, ∀ j ≤ n, ∀ u : Fin (j + 1) → ℂ, Function.Injective u →
+      (∀ i, u i ∈ (⋃ i, L i) ∩ ball z (r z)) →
+      ‖divDiff ω j u‖ ≤ A * Real.exp (B * ((n + 1) * (D₀ * p z + E₀))) := by
+  have hΛ : (⋃ i, L i) ⊆ Ω := iUnion_subset hL
+  have hmem : ∀ j : Fin (n + 1), ω ∈ diffSpace divDiff p (⋃ i, L i) j := fun j ↦
+    diffSpace_antitone hp hΛ (Nat.le_of_lt_succ j.isLt) hω
+  choose A B hA hB hbd using hmem
+  have hD₀ : 0 ≤ D₀ := zero_le_one.trans hc.one_le_D
+  have hE₀ := hc.E_nonneg
+  have hBs0 : 0 < ∑ j, B j := Finset.sum_pos (fun j _ ↦ hB j) Finset.univ_nonempty
+  have hAs0 : 0 < ∑ j, A j := Finset.sum_pos (fun j _ ↦ hA j) Finset.univ_nonempty
+  refine ⟨∑ j, A j, ∑ j, B j, hAs0, hBs0, fun z hz j hj u hu huN ↦ ?_⟩
+  set jf : Fin (n + 1) := ⟨j, Nat.lt_succ_of_le hj⟩
+  refine (hbd jf u hu fun i ↦ (huN i).1).trans ?_
+  have hpz := hc.nonneg z (hΛ (h.subset hz))
+  have hAj : A jf ≤ ∑ j, A j :=
+    Finset.single_le_sum (fun i _ ↦ (hA i).le) (Finset.mem_univ jf)
+  have hBj : B jf ≤ ∑ j, B j :=
+    Finset.single_le_sum (fun i _ ↦ (hB i).le) (Finset.mem_univ jf)
+  have hsum0 : 0 ≤ ∑ i, p (u i) :=
+    Finset.sum_nonneg fun i _ ↦ hc.nonneg _ (hΛ (huN i).1)
+  have hsum : ∑ i, p (u i) ≤ (n + 1) * (D₀ * p z + E₀) := by
+    have h1 : ∑ i, p (u i) ≤ ∑ _i : Fin (j + 1), (D₀ * p z + E₀) :=
+      Finset.sum_le_sum fun i _ ↦ (h.near hc hL hz (huN i).2).2.2.1
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h1
+    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (add_nonneg (mul_nonneg hD₀ hpz) hE₀))
+    exact_mod_cast Nat.succ_le_succ hj
+  exact mul_le_mul hAj (Real.exp_le_exp.2 (mul_le_mul hBj hsum hsum0 hBs0.le))
+    (Real.exp_nonneg _) hAs0.le
+
+/-- For `ω ∈ X^n_p(Λ)`, `Λ = ⋃ i, L i`, there are polynomials `P_λ` that are equal to `ω` at the
+points of `Λ` in the disc `D_λ`, with `|P_λ(w)| ≤ A e^{B (p(λ) + p(w))}` and constants `A`, `B` that
+do not depend on `λ`. -/
 theorem exists_local_interpolation {L : Fin (n + 1) → Set ℂ} (hp : IsHormanderWeight Ω p)
     (hc : LocalControl Ω p c κ D₀ E₀) (hL : ∀ i, L i ⊆ Ω)
     (h : IsSeparatedCover p L S r a B₀ c κ) {ω : ℂ → ℂ}
@@ -541,16 +633,9 @@ theorem exists_local_interpolation {L : Fin (n + 1) → Set ℂ} (hp : IsHormand
       (∀ x ∈ (⋃ i, L i) ∩ ball z (r z), P x = ω x) ∧
       ∀ w ∈ Ω, ‖P w‖ ≤ A * Real.exp (B * (p z + p w)) := by
   have hΛ : (⋃ i, L i) ⊆ Ω := iUnion_subset hL
-  have hmem : ∀ j : Fin (n + 1), ω ∈ diffSpace divDiff p (⋃ i, L i) j := fun j ↦
-    diffSpace_antitone hp hΛ (Nat.le_of_lt_succ j.isLt) hω
-  choose A B hA hB hbd using hmem
+  obtain ⟨As, Bs, hAs0, hBs0, hdd⟩ := exists_norm_divDiff_le_of_mem_ball hp hc hL h hω
   obtain ⟨K, B₁, hK, hB₁, hprod⟩ := exists_norm_prod_sub_le hp hc (n + 1)
   have hD₀ : 0 ≤ D₀ := zero_le_one.trans hc.one_le_D
-  have hE₀ := hc.E_nonneg
-  set As : ℝ := ∑ j, A j
-  set Bs : ℝ := ∑ j, B j
-  have hAs0 : 0 < As := Finset.sum_pos (fun j _ ↦ hA j) Finset.univ_nonempty
-  have hBs0 : 0 < Bs := Finset.sum_pos (fun j _ ↦ hB j) Finset.univ_nonempty
   set BP : ℝ := (n + 1) * D₀ * (Bs + B₁) with hBP
   set AP : ℝ := (n + 1) * As * K * Real.exp (Bs * (n + 1) * E₀) with hAP
   have hK0 : 0 < K := zero_lt_one.trans_le hK
@@ -586,25 +671,12 @@ theorem exists_local_interpolation {L : Fin (n + 1) → Set ℂ} (hp : IsHormand
   have hnear : ∀ x ∈ (N : Set ℂ), x ∈ Ω ∧ p x ≤ D₀ * p z + E₀ := fun x hx ↦
     ⟨(h.near hc hL hz ((hN x).1 hx).2).2.1, (h.near hc hL hz ((hN x).1 hx).2).2.2.1⟩
   have hTb : ∀ j ≤ n, ∀ u : Fin (j + 1) → ℂ, Function.Injective u → (∀ i, u i ∈ (N : Set ℂ)) →
-      ‖divDiff ω j u‖ ≤ T := by
-    intro j hj u hu huN
-    set jf : Fin (n + 1) := ⟨j, Nat.lt_succ_of_le hj⟩
-    refine (hbd jf u hu fun i ↦ ((hN _).1 (huN i)).1).trans ?_
-    have hAj : A jf ≤ As := Finset.single_le_sum (fun i _ ↦ (hA i).le) (Finset.mem_univ jf)
-    have hBj : B jf ≤ Bs := Finset.single_le_sum (fun i _ ↦ (hB i).le) (Finset.mem_univ jf)
-    have hsum0 : 0 ≤ ∑ i, p (u i) := Finset.sum_nonneg fun i _ ↦ hc.nonneg _ (hnear _ (huN i)).1
-    have hsum : ∑ i, p (u i) ≤ (n + 1) * (D₀ * p z + E₀) := by
-      have h1 : ∑ i, p (u i) ≤ ∑ _i : Fin (j + 1), (D₀ * p z + E₀) :=
-        Finset.sum_le_sum fun i _ ↦ (hnear _ (huN i)).2
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h1
-      refine h1.trans (mul_le_mul_of_nonneg_right ?_ (add_nonneg (mul_nonneg hD₀ hpz) hE₀))
-      exact_mod_cast Nat.succ_le_succ hj
-    exact mul_le_mul hAj (Real.exp_le_exp.2 (mul_le_mul hBj hsum hsum0 hBs0.le))
-      (Real.exp_nonneg _) hAs0.le
+      ‖divDiff ω j u‖ ≤ T := fun j hj u hu huN ↦
+    hdd z hz j hj u hu fun i ↦ (hN _).1 (huN i)
   have hPb : ∀ j ≤ n + 1, ∀ u : Fin j → ℂ, Function.Injective u → (∀ i, u i ∈ (N : Set ℂ)) →
       ‖∏ i, (w - u i)‖ ≤ Q := fun j hj u _ huN ↦
     hprod z hzΩ w hw Finset.univ u (by simpa using hj) fun i _ ↦ hnear _ (huN i)
-  refine (norm_newtonPoly_le hQ1 (fun j hj ↦ hTb j hj) hPb k hkn v hvinj hvN).trans ?_
+  refine (norm_newtonPoly_le hQ1 hTb hPb k hkn v hvinj hvN).trans ?_
   have hTQ : 0 ≤ T * Q := mul_nonneg (mul_nonneg hAs0.le (Real.exp_nonneg _))
     (zero_le_one.trans hQ1)
   refine (mul_le_mul_of_nonneg_right (add_le_add_left (Nat.cast_le.2 hkn) 1) hTQ).trans ?_
@@ -629,6 +701,44 @@ theorem exists_local_interpolation {L : Fin (n + 1) → Set ℂ} (hp : IsHormand
       rw [hAP]
       ring
 
+/-- The centres of the discs of the covering form a weakly separated sequence. -/
+private lemma IsSeparatedCover.isWeaklySeparated (h : IsSeparatedCover p L S r a B₀ c κ) :
+    IsWeaklySeparated p S := by
+  refine isWeaklySeparated_of_le_norm_sub h.a_pos h.B_pos fun z hz w hw hzw ↦ ?_
+  have h1 := h.separated z hz w hw hzw
+  have h2 := pos_of_mem_ball (h.mem_ball_self hz)
+  have h3 := pos_of_mem_ball (h.mem_ball_self hw)
+  linarith
+
+/-- A series of functions holomorphic in `Ω` with terms bounded by `M e^{E p(w)} e^{-C p(z)}`,
+where `∑ e^{-C p(z)} < ∞`, has its sum in `A_p`. -/
+private lemma tsum_mem_hormanderAlgebra (hc : LocalControl Ω p c κ D₀ E₀) {t : S → ℂ → ℂ}
+    (htd : ∀ z, DifferentiableOn ℂ (t z) Ω) {M E C : ℝ} (hM : 0 ≤ M) (hE : 0 ≤ E)
+    (hsum : Summable fun z : S ↦ Real.exp (-C * p z))
+    (htb : ∀ z : S, ∀ w ∈ Ω, ‖t z w‖ ≤ M * Real.exp (E * p w) * Real.exp (-C * p z)) :
+    (fun w ↦ ∑' z, t z w) ∈ hormanderAlgebra Ω p := by
+  have hb : ∀ w ∈ Ω, ‖∑' z, t z w‖ ≤
+      (M * ∑' z : S, Real.exp (-C * p z) + 1) * Real.exp (E * p w) := by
+    intro w hw
+    have h1 : ‖∑' z, t z w‖ ≤ M * Real.exp (E * p w) * ∑' z : S, Real.exp (-C * p z) :=
+      tsum_of_norm_bounded (hsum.hasSum.mul_left _) fun z ↦ htb z w hw
+    refine h1.trans ?_
+    linear_combination Real.exp_nonneg (E * p w)
+  refine mem_hormanderAlgebra_of_le hc (fun w₀ hw₀ ↦ ?_) hb
+  set ρ : ℝ := c * Real.exp (-κ * p w₀)
+  have hρ0 : 0 < ρ := mul_pos hc.c_pos (Real.exp_pos _)
+  have hnear : ∀ w ∈ ball w₀ ρ, w ∈ Ω ∧ p w ≤ D₀ * p w₀ + E₀ := fun w hw ↦
+    have hw' : ‖w - w₀‖ ≤ ρ := (mem_ball_iff_norm.1 hw).le
+    ⟨hc.mem w₀ hw₀ w hw', hc.le w₀ hw₀ w hw'⟩
+  have hd : DifferentiableOn ℂ (fun w ↦ ∑' z, t z w) (ball w₀ ρ) := by
+    refine Complex.differentiableOn_tsum_of_summable_norm
+      (u := fun z : S ↦ M * Real.exp (E * (D₀ * p w₀ + E₀)) * Real.exp (-C * p z))
+      (hsum.mul_left _) (fun z ↦ (htd z).mono fun w hw ↦ (hnear w hw).1) isOpen_ball
+      fun z w hw ↦ (htb z w (hnear w hw).1).trans ?_
+    gcongr
+    exact (hnear w hw).2
+  exact (hd.differentiableAt (ball_mem_nhds w₀ hρ0)).differentiableWithinAt
+
 /-- **Sufficiency in the Main Theorem**: if `Λ` is the union of `n + 1` interpolating sequences,
 then `X^n_p(Λ) ⊆ R_Λ(A_p)`. -/
 theorem diffSpace_subset_traceSpace {L : Fin (n + 1) → Set ℂ} (hp : IsHormanderWeight Ω p)
@@ -640,13 +750,7 @@ theorem diffSpace_subset_traceSpace {L : Fin (n + 1) → Set ℂ} (hp : IsHorman
   obtain ⟨S, r, a, B₀, h⟩ := exists_isSeparatedCover hp hL hs (κ := κ) hc.c_pos
   have hΛ : (⋃ i, L i) ⊆ Ω := iUnion_subset hL
   have hSΩ : S ⊆ Ω := h.subset.trans hΛ
-  have hSsep : IsWeaklySeparated p S := by
-    refine isWeaklySeparated_of_le_norm_sub h.a_pos h.B_pos fun z hz w hw hzw ↦ ?_
-    have h1 := h.separated z hz w hw hzw
-    have h2 := pos_of_mem_ball (h.mem_ball_self hz)
-    have h3 := pos_of_mem_ball (h.mem_ball_self hw)
-    linarith
-  obtain ⟨C, hC, hsum⟩ := hSsep.exists_summable hp hSΩ
+  obtain ⟨C, hC, hsum⟩ := h.isWeaklySeparated.exists_summable hp hSΩ
   obtain ⟨AF, BF, hAF, hBF, hF⟩ := lemma4_2 hp hc hL hint h
   obtain ⟨BG, hBG, hG⟩ := lemma4_3 hp hc hL hint h
   obtain ⟨AP, BP, hAP, hBP, hP⟩ := exists_local_interpolation hp hc hL h hω
@@ -677,32 +781,10 @@ theorem diffSpace_subset_traceSpace {L : Fin (n + 1) → Set ℂ} (hp : IsHorman
       ring_nf
     rw [hM]
     linear_combination (AF * AG * AP) * hexp
-  set f : ℂ → ℂ := fun w ↦ ∑' z, t z w
-  have htsum : ∀ w ∈ Ω, ‖f w‖ ≤ (M * ∑' z : S, Real.exp (-C * p z) + 1) * Real.exp (E * p w) := by
-    intro w hw
-    have h1 : ‖f w‖ ≤ M * Real.exp (E * p w) * ∑' z : S, Real.exp (-C * p z) :=
-      tsum_of_norm_bounded (hsum.hasSum.mul_left _) fun z ↦ htb z w hw
-    refine h1.trans ?_
-    linear_combination Real.exp_nonneg (E * p w)
   have htd : ∀ z, DifferentiableOn ℂ (t z) Ω := fun z ↦
     (((hFA z).1.mul (hGA z).1).mul (hPd z).differentiableOn).mul_const _
-  have hfd : DifferentiableOn ℂ f Ω := by
-    intro w₀ hw₀
-    set ρ : ℝ := c * Real.exp (-κ * p w₀)
-    have hρ0 : 0 < ρ := mul_pos hc.c_pos (Real.exp_pos _)
-    have hnear : ∀ w ∈ ball w₀ ρ, w ∈ Ω ∧ p w ≤ D₀ * p w₀ + E₀ := fun w hw ↦
-      have hw' : ‖w - w₀‖ ≤ ρ := (mem_ball_iff_norm.1 hw).le
-      ⟨hc.mem w₀ hw₀ w hw', hc.le w₀ hw₀ w hw'⟩
-    have : 0 ≤ E := by positivity
-    have hd : DifferentiableOn ℂ f (ball w₀ ρ) := by
-      refine Complex.differentiableOn_tsum_of_summable_norm
-        (u := fun z : S ↦ M * Real.exp (E * (D₀ * p w₀ + E₀)) * Real.exp (-C * p z))
-        (hsum.mul_left _) (fun z ↦ (htd z).mono fun w hw ↦ (hnear w hw).1) isOpen_ball
-        fun z w hw ↦ (htb z w (hnear w hw).1).trans ?_
-      gcongr
-      exact (hnear w hw).2
-    exact (hd.differentiableAt (ball_mem_nhds w₀ hρ0)).differentiableWithinAt
-  refine ⟨f, mem_hormanderAlgebra_of_le hc hfd htsum, fun α hα ↦ ?_⟩
+  refine ⟨fun w ↦ ∑' z, t z w,
+    tsum_mem_hormanderAlgebra hc htd this.le (by positivity) hsum htb, fun α hα ↦ ?_⟩
   obtain ⟨z, hz, hαz⟩ := mem_iUnion₂.1 (h.cover hα)
   have hother : ∀ z' : S, z' ≠ ⟨z, hz⟩ → t z' α = 0 := by
     intro z' hne

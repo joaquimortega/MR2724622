@@ -17,3 +17,8 @@ There is a very similar proof in `../MR2500512/BernsteinAlgebra/TheoremA.lean` (
 `∑_{γ∈F}πε²e^{-2Cp(γ)}A₁^{-4}e^{-4B₁E}e^{-4B₁Dp(γ)} ≤ ∫_ℂ(1+|z|)^{-4}dm < ∞` (`integrable_one_add_norm`, dimension 2). The exponent is `C'=2C+4B₁D`; `summable_of_sum_le`. (`p` is not measurable, but only the function `(1+|z|)^{-4}` is integrated.)
 
 **`lemma4_1_ii`**: the two previous results. **`mono`**: extend `ω` by `0` to `Γ∖Γ'`; if `f∈A_p`, then `f∈traceSpace Γ=growthSpace Γ`, so `f` has the growth on `Γ'`.
+
+## Implementation notes
+* The names are those of the document. `boundedTraces` (the sets `T_m`) is private, with `iUnion_boundedTraces` and `isClosed_boundedTraces`; Baire's theorem is applied to `B₁ = max(B,1)` inside `exists_const`, instead of replacing `B` in the statement.
+* In `IsInterpolating.exists_const` one does not pass to `m ≥ 1` with `T_m ⊆ T_{m+1}`: any `m` given by Baire's theorem is kept, and the constants are `C = 4m/ρ + 1` and `B' = m + 1`.
+* The interpolation of one value at one point and `0` at the others is the public lemma `IsInterpolating.exists_apply_eq`, used in `IsInterpolating.isWeaklySeparated` and in `lemma4_3`.
