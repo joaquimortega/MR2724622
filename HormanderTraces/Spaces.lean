@@ -23,8 +23,7 @@ weak separation bounding the denominator of the recursion from below.
 See `blueprint/M04_Spaces.md`.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
+open Metric
 
 @[expose] public noncomputable section
 

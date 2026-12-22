@@ -23,9 +23,6 @@ the constant `1`. Newton's formula follows from its error term, again by inducti
 See `blueprint/M02_DivDiff.md`.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
-
 @[expose] public noncomputable section
 
 namespace HormanderTraces

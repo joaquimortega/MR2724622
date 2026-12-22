@@ -24,8 +24,7 @@ of lower order of a difference quotient (`divDiff_cons`).
 See `blueprint/M03_Algebra.md`.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 

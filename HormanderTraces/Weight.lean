@@ -10,8 +10,14 @@ public import HormanderTraces.Defs
 /-!
 # Weights
 
-The weights of the paper in the plane and in the disc are weights in the sense of Hörmander, and the
-local comparison of the values of a weight (`LocalControl`), which replaces the condition (w2).
+The weights of X. Massaneda, J. Ortega-Cerdà and M. Ounaïes, *Traces of Hörmander algebras on
+discrete sequences* (2009), in the plane (Section 1) and in the disc (Section 5) are weights in the
+sense of Hörmander. A weight in this sense has a local comparison of its values (`LocalControl`),
+which replaces the condition (w2), satisfies `1 + |z| ≤ A e^{B p(z)}` and is bounded on compact
+sets. The file also has two facts on discrete subsets of `Ω`.
+
+The local comparison is the regularity condition of `IsHormanderWeight` applied at `z` and then at
+`w`. In the disc, (wd1) makes `|w - z| ≤ e^{-φ(z)/K} / 2` imply `ρ(w, z) ≤ 1/2`, and (wd2) applies.
 
 See `blueprint/M01_Weight.md`.
 -/
@@ -28,14 +34,20 @@ variable {Ω K : Set ℂ} {p φ : ℂ → ℝ} {c κ D E c' κ' : ℝ}
 /-- Quantitative form of the condition (w2) for a weight on `Ω`: if `z ∈ Ω` and
 `|w - z| ≤ c e^{-κ p(z)}`, then `w ∈ Ω`, and `p(z)` and `p(w)` are comparable. -/
 structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop where
+  /-- The radius is `c e^{-κ p(z)}` with `0 < c ≤ 1` and `0 < κ`. -/
   c_pos : 0 < c
   c_le_one : c ≤ 1
   κ_pos : 0 < κ
+  /-- The values are compared by `p ↦ D p + E` with `1 ≤ D` and `0 ≤ E`. -/
   one_le_D : 1 ≤ D
   E_nonneg : 0 ≤ E
+  /-- `p` is nonnegative on `Ω`. -/
   nonneg : ∀ z ∈ Ω, 0 ≤ p z
+  /-- The disc of centre `z` and radius `c e^{-κ p(z)}` is contained in `Ω`. -/
   mem : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → w ∈ Ω
+  /-- On that disc, `p(w)` is bounded by `D p(z) + E`. -/
   le : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p w ≤ D * p z + E
+  /-- On that disc, `p(z)` is bounded by `D p(w) + E`. -/
   ge : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p z ≤ D * p w + E
 
 /-- The radius of the comparison can be reduced. -/
@@ -207,7 +219,7 @@ theorem IsDiscreteIn.finite_inter {Λ : Set ℂ} (hΛ : IsDiscreteIn Λ Ω) (hK 
 
 /-- A subset of a discrete subset is discrete. -/
 theorem IsDiscreteIn.mono {Λ Λ' : Set ℂ} (hΛ : IsDiscreteIn Λ Ω) (h : Λ' ⊆ Λ) :
-    IsDiscreteIn Λ' Ω := by
-  exact ⟨h.trans hΛ.1, fun z hz hacc ↦ hΛ.2 z hz (hacc.mono (principal_mono.2 h))⟩
+    IsDiscreteIn Λ' Ω :=
+  ⟨h.trans hΛ.1, fun z hz hacc ↦ hΛ.2 z hz (hacc.mono (principal_mono.2 h))⟩
 
 end HormanderTraces
