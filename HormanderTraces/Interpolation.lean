@@ -7,6 +7,7 @@ module
 
 public import HormanderTraces.Spaces
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Interpolating sequences: uniform interpolation and summability
@@ -80,10 +81,8 @@ private lemma isClosed_boundedTraces (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆
   obtain ⟨φ, g, hφ, hg, hT⟩ := TauCeti.montel hp.isOpen hfd hloc
   refine ⟨g, hg, fun z hz ↦ ?_, fun γ ↦ ?_⟩
   · exact le_of_tendsto' (hT.tendsto_at hz).norm fun k ↦ hfb (φ k) z hz
-  · have h1 : Tendsto (fun k ↦ v k γ) atTop (𝓝 (v₀ γ)) := by
-      refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-        (fun k ↦ ?_) (tendsto_iff_norm_sub_tendsto_zero.1 hlim))
-      exact lp.norm_apply_le_norm ENNReal.top_ne_zero (v k - v₀) γ
+  · have h1 : Tendsto (fun k ↦ v k γ) atTop (𝓝 (v₀ γ)) :=
+      tendsto_pi_nhds.1 ((lp.uniformContinuous_coe.continuous.tendsto v₀).comp hlim) γ
     have h2 : Tendsto (fun k ↦ f (φ k) γ) atTop (𝓝 (v₀ γ * (Real.exp (B * p γ) : ℂ))) :=
       ((h1.comp hφ.tendsto_atTop).mul_const _).congr fun k ↦ (hfv (φ k) γ).symm
     exact tendsto_nhds_unique (hT.tendsto_at (hΓ γ.property)) h2
@@ -272,13 +271,11 @@ theorem IsWeaklySeparated.exists_summable (hp : IsHormanderWeight Ω p) (hΓ : �
         refine (hG x hxΩ).trans ?_
         gcongr
       exact Real.rpow_le_rpow_of_nonpos (by positivity) h1 (by norm_num)
-    have hvol : (MeasureTheory.volume (ball z (r z))).toReal = Real.pi * r z ^ 2 := by
-      have : 0 ≤ r z := by positivity
-      rw [Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-        ENNReal.toReal_ofReal this, ENNReal.coe_toReal, NNReal.coe_real_pi, mul_comm]
+    have hvol : MeasureTheory.volume.real (ball z (r z)) = Real.pi * r z ^ 2 :=
+      Complex.volume_real_ball z (by positivity)
     have hint := MeasureTheory.setIntegral_ge_of_const_le_real (c := m) (measurableSet_ball)
       (MeasureTheory.measure_ball_lt_top (μ := MeasureTheory.volume)).ne hle hFint.integrableOn
-    rw [MeasureTheory.measureReal_def, hvol] at hint
+    rw [hvol] at hint
     refine le_trans (le_of_eq ?_) hint
     have h4 : Real.exp (B₁ * (D * p z + E)) ^ (-4 : ℝ) =
         Real.exp (-4 * B₁ * E) * Real.exp (-4 * B₁ * D * p z) := by
