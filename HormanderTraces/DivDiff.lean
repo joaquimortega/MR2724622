@@ -10,9 +10,15 @@ public import HormanderTraces.Defs
 /-!
 # Algebra of the divided differences
 
-Lagrange's formula for the divided differences with different nodes, their invariance under
-permutations of the nodes, the relation with the difference quotient `dslope`, and Newton's
-interpolation formula.
+Facts on the divided differences `divDiff` of X. Massaneda, J. Ortega-Cerdà and M. Ounaïes,
+*Traces of Hörmander algebras on discrete sequences* (2009), Definition 1.2: Lagrange's formula for
+different nodes, their invariance under permutations of the nodes, the relation with the difference
+quotient `dslope`, and Newton's interpolation formula.
+
+Lagrange's formula is proved by induction on the order from the recursive definition, and the
+invariance is read from it. The relation with `dslope` comes from the formula applied to `ω` and to
+the constant `1`. Newton's formula follows from its error term, again by induction. The weights
+`∏_{j ≠ i} (vᵢ - vⱼ)` are the inverses of Mathlib's `Lagrange.nodalWeight`.
 
 See `blueprint/M02_DivDiff.md`.
 -/
@@ -39,28 +45,18 @@ theorem divDiff_congr {v : Fin (n + 1) → ℂ} (h : ∀ i, ω (v i) = ω' (v i)
 private lemma prod_erase_succ (v : Fin (n + 2) → ℂ) (i : Fin (n + 1)) :
     ∏ j ∈ Finset.univ.erase i.succ, (v i.succ - v j) =
       (v i.succ - v 0) * ∏ j ∈ Finset.univ.erase i, (v i.succ - v j.succ) := by
-  have h1 : ∀ {m : ℕ} (f : Fin m → ℂ) (k : Fin m),
-      ∏ j ∈ Finset.univ.erase k, f j = ∏ j, if j = k then 1 else f j := by
-    intro m f k
-    rw [← Finset.prod_erase (f := fun j ↦ if j = k then 1 else f j) (a := k) Finset.univ
-      (ite_eq_left rfl)]
-    exact Finset.prod_congr rfl fun j hj ↦ (ite_eq_right (Finset.ne_of_mem_erase hj)).symm
-  rw [h1, h1, Fin.prod_univ_succ, ite_eq_right (Fin.succ_ne_zero i).symm]
-  simp only [Fin.succ_inj]
+  simp only [← Finset.filter_ne', Finset.prod_filter]
+  rw [Fin.prod_univ_succ, ite_eq_left (Fin.succ_ne_zero i).symm]
+  simp only [ne_eq, Fin.succ_inj]
 
 /-- The product over the other nodes, for a node of the initial segment. -/
 private lemma prod_erase_castSucc (v : Fin (n + 2) → ℂ) (i : Fin (n + 1)) :
     ∏ j ∈ Finset.univ.erase i.castSucc, (v i.castSucc - v j) =
       (∏ j ∈ Finset.univ.erase i, (v i.castSucc - v j.castSucc)) *
         (v i.castSucc - v (Fin.last (n + 1))) := by
-  have h1 : ∀ {m : ℕ} (f : Fin m → ℂ) (k : Fin m),
-      ∏ j ∈ Finset.univ.erase k, f j = ∏ j, if j = k then 1 else f j := by
-    intro m f k
-    rw [← Finset.prod_erase (f := fun j ↦ if j = k then 1 else f j) (a := k) Finset.univ
-      (ite_eq_left rfl)]
-    exact Finset.prod_congr rfl fun j hj ↦ (ite_eq_right (Finset.ne_of_mem_erase hj)).symm
-  rw [h1, h1, Fin.prod_univ_castSucc, ite_eq_right (Fin.castSucc_lt_last i).ne']
-  simp only [Fin.castSucc_inj]
+  simp only [← Finset.filter_ne', Finset.prod_filter]
+  rw [Fin.prod_univ_castSucc, ite_eq_left (Fin.castSucc_lt_last i).ne']
+  simp only [ne_eq, Fin.castSucc_inj]
 
 /-- **Lagrange's formula** for the divided differences. -/
 theorem divDiff_eq_sum {v : Fin (n + 1) → ℂ} (hv : Function.Injective v) :
@@ -129,10 +125,7 @@ theorem divDiff_cons {a : ℂ} {v : Fin (n + 1) → ℂ}
     intro g
     rw [divDiff_eq_sum hv, Fin.sum_univ_succ]
     congr 1
-    · have : Finset.univ.erase (0 : Fin (n + 2)) = Finset.univ.map (Fin.succEmb (n + 1)) := by
-        ext j
-        simp [Fin.exists_succ_eq]
-      rw [this, Finset.prod_map]
+    · rw [Fin.univ_succ, Finset.erase_cons, Finset.prod_map]
       simp
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [prod_erase_succ]
@@ -154,6 +147,47 @@ def newtonPoly (ω : ℂ → ℂ) : (n : ℕ) → (Fin (n + 1) → ℂ) → ℂ 
   | n + 1, v, z => newtonPoly ω n (fun i ↦ v i.castSucc) z +
       divDiff ω (n + 1) v * ∏ i : Fin (n + 1), (z - v i.castSucc)
 
+/-- Two tuples of different nodes with the same set of values have the same divided difference. -/
+private lemma divDiff_eq_of_range_eq {u w : Fin (n + 1) → ℂ} (hu : Function.Injective u)
+    (hw : Function.Injective w) (h : Set.range u = Set.range w) :
+    divDiff ω n u = divDiff ω n w := by
+  have hmem : ∀ i, u i ∈ Set.range w := fun i ↦ h ▸ Set.mem_range_self i
+  choose f hf using hmem
+  have hfi : Function.Injective f := fun i j hij ↦ hu (by rw [← hf i, ← hf j, hij])
+  have hwf : w ∘ Equiv.ofBijective f (Finite.injective_iff_bijective.1 hfi) = u := funext hf
+  rw [← hwf, divDiff_comp_perm hw]
+
+/-- The recursion for the nodes `(v, z)`, in which the last node of `v` and `z` play the roles of
+the first and the last node of the definition. -/
+private lemma divDiff_snoc_mul_sub {v : Fin (n + 2) → ℂ} (hv : Function.Injective v) {z : ℂ}
+    (hz : z ∉ Set.range v) :
+    divDiff ω (n + 2) (Fin.snoc v z) * (z - v (Fin.last (n + 1))) =
+      divDiff ω (n + 1) (Fin.snoc (Fin.init v) z) - divDiff ω (n + 1) v := by
+  set a := v (Fin.last (n + 1))
+  set v' : Fin (n + 1) → ℂ := Fin.init v
+  have hva : Fin.snoc v' a = v := Fin.snoc_init_self v
+  have hv' : Function.Injective v' := hv.comp (Fin.castSucc_injective _)
+  have hav' : a ∉ Set.range v' := fun ⟨i, hi⟩ ↦ (Fin.castSucc_lt_last i).ne (hv hi)
+  have hza : a ≠ z := fun h ↦ hz ⟨_, h⟩
+  -- the nodes ordered as `(a, v', z)`
+  set u : Fin (n + 3) → ℂ := Fin.snoc (Fin.cons a v') z with hu
+  have hcons : Function.Injective (Fin.cons a v' : Fin (n + 2) → ℂ) :=
+    Fin.cons_injective_iff.2 ⟨hav', hv'⟩
+  have hrange : Set.range (Fin.cons a v' : Fin (n + 2) → ℂ) = Set.range v := by
+    rw [Fin.range_cons, ← Fin.range_snoc, hva]
+  have hui : Function.Injective u := Fin.snoc_injective_iff.2 ⟨hcons, hrange ▸ hz⟩
+  have huw : divDiff ω (n + 2) u = divDiff ω (n + 2) (Fin.snoc v z) :=
+    divDiff_eq_of_range_eq hui (Fin.snoc_injective_iff.2 ⟨hv, hz⟩)
+      (by rw [hu, Fin.range_snoc, Fin.range_snoc, hrange])
+  have htail : (fun i : Fin (n + 2) ↦ u i.succ) = Fin.snoc v' z := by
+    simp [hu, ← Fin.cons_snoc_eq_snoc_cons]
+  have hinit : divDiff ω (n + 1) (fun i ↦ u i.castSucc) = divDiff ω (n + 1) v := by
+    simp only [hu, Fin.snoc_castSucc]
+    exact divDiff_eq_of_range_eq hcons hv hrange
+  have h0 : u 0 = a := by simp [hu, ← Fin.cons_snoc_eq_snoc_cons]
+  have hlast : u (Fin.last (n + 2)) = z := Fin.snoc_last (α := fun _ ↦ ℂ) _ _
+  rw [← huw, divDiff, htail, hinit, hlast, h0, div_mul_cancel₀ _ (sub_ne_zero.2 hza.symm)]
+
 /-- The error formula of Newton's interpolation. -/
 private lemma eq_newtonPoly_add {v : Fin (n + 1) → ℂ} (hv : Function.Injective v) {z : ℂ}
     (hz : z ∉ Set.range v) :
@@ -164,62 +198,19 @@ private lemma eq_newtonPoly_add {v : Fin (n + 1) → ℂ} (hv : Function.Injecti
     have h0 : z - v 0 ≠ 0 := sub_ne_zero.2 fun h ↦ hz ⟨0, h.symm⟩
     have h1 : (Fin.snoc v z : Fin 2 → ℂ) 0 = v 0 := Fin.snoc_castSucc (α := fun _ ↦ ℂ) z v 0
     have h2 : (Fin.snoc v z : Fin 2 → ℂ) 1 = z := Fin.snoc_last (α := fun _ ↦ ℂ) z v
-    simp [newtonPoly, divDiff, h1, h2, div_mul_cancel₀ _ h0]
+    simp only [newtonPoly, divDiff, Fin.prod_univ_one, Fin.succ_zero_eq_one, Fin.castSucc_zero,
+      Nat.reduceAdd, Fin.reduceLast, h1, h2, div_mul_cancel₀ _ h0,
+      add_sub_cancel]
   | succ n ih =>
-    set v' : Fin (n + 1) → ℂ := fun i ↦ v i.castSucc with hv'
-    have hv'i : Function.Injective v' := hv.comp (Fin.castSucc_injective _)
-    have hz' : z ∉ Set.range v' := fun ⟨i, hi⟩ ↦ hz ⟨i.castSucc, hi⟩
-    set w : Fin (n + 3) → ℂ := Fin.snoc v z with hw
-    have hwi : Function.Injective w := Fin.snoc_injective_iff.2 ⟨hv, hz⟩
-    set f : Fin (n + 3) → Fin (n + 3) := Fin.cons (Fin.last (n + 1)).castSucc
-      (Fin.snoc (fun i : Fin (n + 1) ↦ i.castSucc.castSucc) (Fin.last (n + 2))) with hf
-    set u : Fin (n + 3) → ℂ := Fin.cons (v (Fin.last (n + 1))) (Fin.snoc v' z) with hu
-    have huw : u = w ∘ f := by
-      rw [hf, Fin.comp_cons, Fin.comp_snoc, hu, hw]
-      simp [Function.comp_def, hv']
-    have hui : Function.Injective u := by
-      refine Fin.cons_injective_iff.2 ⟨?_, Fin.snoc_injective_iff.2 ⟨hv'i, hz'⟩⟩
-      rintro ⟨i, hi⟩
-      induction i using Fin.lastCases with
-      | last =>
-        rw [Fin.snoc_last] at hi
-        exact hz ⟨_, hi.symm⟩
-      | cast i =>
-        rw [Fin.snoc_castSucc] at hi
-        exact (Fin.castSucc_lt_last i).ne (hv hi)
-    have hfi : Function.Injective f := Function.Injective.of_comp (f := w) (huw ▸ hui)
-    have huw' : divDiff ω (n + 2) u = divDiff ω (n + 2) w := by
-      rw [huw]
-      exact divDiff_comp_perm hwi (Equiv.ofBijective f (Finite.injective_iff_bijective.1 hfi))
-    have htail : (fun i : Fin (n + 2) ↦ u i.succ) = Fin.snoc v' z := by
-      simp [hu]
-    have hinit : divDiff ω (n + 1) (fun i ↦ u i.castSucc) = divDiff ω (n + 1) v := by
-      have : (fun i : Fin (n + 2) ↦ u i.castSucc) = v ∘ (finRotate (n + 2)).symm := by
-        funext i
-        induction i using Fin.cases with
-        | zero =>
-          have : (finRotate (n + 2)).symm 0 = Fin.last (n + 1) := by
-            rw [Equiv.symm_apply_eq, finRotate_last]
-          simp [hu, this]
-        | succ i =>
-          have : (finRotate (n + 2)).symm i.succ = i.castSucc := by
-            rw [Equiv.symm_apply_eq]
-            refine Fin.ext ?_
-            rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last i).ne]
-            simp
-          rw [Function.comp_apply, this, hu, ← Fin.succ_castSucc, Fin.cons_succ,
-            Fin.snoc_castSucc]
-      rw [this, divDiff_comp_perm hv]
-    have hlast : u (Fin.last (n + 2)) = z := by
-      change (Fin.cons (α := fun _ ↦ ℂ) _ (Fin.snoc v' z) (Fin.last (n + 1)).succ) = z
-      rw [Fin.cons_succ, Fin.snoc_last]
-    have h0 : u 0 = v (Fin.last (n + 1)) := by simp [hu]
-    have hne : z - v (Fin.last (n + 1)) ≠ 0 := sub_ne_zero.2 fun h ↦ hz ⟨_, h.symm⟩
-    have hrec : divDiff ω (n + 2) w * (z - v (Fin.last (n + 1))) =
-        divDiff ω (n + 1) (Fin.snoc v' z) - divDiff ω (n + 1) v := by
-      rw [← huw', divDiff, htail, hinit, hlast, h0, div_mul_cancel₀ _ hne]
-    rw [ih hv'i hz', newtonPoly, Fin.prod_univ_castSucc (n := n + 1)]
-    linear_combination (-∏ i, (z - v' i)) * hrec
+    have hv' : Function.Injective (Fin.init v) := hv.comp (Fin.castSucc_injective _)
+    have hz' : z ∉ Set.range (Fin.init v) := fun ⟨i, hi⟩ ↦ hz ⟨i.castSucc, hi⟩
+    have hrec := divDiff_snoc_mul_sub (ω := ω) hv hz
+    have hN : newtonPoly ω (n + 1) v z = newtonPoly ω n (Fin.init v) z +
+        divDiff ω (n + 1) v * ∏ i, (z - Fin.init v i) := rfl
+    have hP : ∏ i, (z - v i) = (∏ i, (z - Fin.init v i)) * (z - v (Fin.last (n + 1))) :=
+      Fin.prod_univ_castSucc _
+    rw [ih hv' hz', hN, hP]
+    linear_combination (-∏ i, (z - Fin.init v i)) * hrec
 
 /-- The Newton polynomial interpolates the values of `ω` at the nodes. -/
 theorem newtonPoly_apply {v : Fin (n + 1) → ℂ} (hv : Function.Injective v) (i : Fin (n + 1)) :
