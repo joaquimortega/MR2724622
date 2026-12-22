@@ -10,7 +10,17 @@ public import HormanderTraces.Spaces
 /-!
 # Unions of weakly separated sequences
 
-Lemma 2.4 and Corollary 2.5.
+Lemma 2.4 and Corollary 2.5 of the paper: a discrete `Λ` is the union of `n ≥ 1` weakly separated
+sequences (a) if and only if for some `ε, C > 0` the discs `D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at
+most `n` points of `Λ` (b), if and only if `X^{n-1}_p(Λ) = X^n_p(Λ)` (c). An interpolating sequence
+is weakly separated.
+
+* (a) ⇒ (b): a disc with a small radius has at most one point of each sequence.
+* (b) ⇒ (a): induction on `n`; one removes from `Λ` a maximal subfamily with disjoint discs.
+* (b) ⇒ (c): among `n + 2` points of `Λ`, one is far from the first one.
+* (c) ⇒ (b): if (b) fails, there is `ω ∈ X^n` which is not in `X^{n+1}`.
+
+The file also has two elementary estimates for radii `a e^{-B p(z)}`, used in the covering lemma.
 
 See `blueprint/M05_Separation.md`.
 
@@ -24,8 +34,7 @@ See `blueprint/M05_Separation.md`.
   point of the decreasing sets.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
+open Metric Set Filter
 
 @[expose] public noncomputable section
 
@@ -38,17 +47,36 @@ have at most `n` points of `Λ`. -/
 def HasFewNeighbours (p : ℂ → ℝ) (Λ : Set ℂ) (n : ℕ) : Prop :=
   ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ ∀ z ∈ Λ, (Λ ∩ ball z (ε * Real.exp (-C * p z))).encard ≤ n
 
-/-- A smaller factor and a larger exponent give a smaller radius. -/
-private theorem radius_le_radius {ε ε' C C' t : ℝ} (hε : 0 ≤ ε) (h : ε ≤ ε') (hC : C' ≤ C)
+/-! ### Radii of the form `a e^{-B p(z)}` -/
+
+/-- A smaller factor and a larger exponent give a smaller radius:
+`ε e^{-C t} ≤ ε' e^{-C' t}` if `0 ≤ ε ≤ ε'`, `C' ≤ C` and `0 ≤ t`. -/
+theorem mul_exp_neg_mul_le {ε ε' C C' t : ℝ} (hε : 0 ≤ ε) (h : ε ≤ ε') (hC : C' ≤ C)
     (ht : 0 ≤ t) : ε * Real.exp (-C * t) ≤ ε' * Real.exp (-C' * t) :=
   mul_le_mul h (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg hC) ht))
     (Real.exp_pos _).le (hε.trans h)
 
-/-- (a) ⇒ (b) in Lemma 2.4. -/
+/-- A radius at a point with weight `t` can be compared with a radius at a point with weight
+`s ≤ D t + E`: then `a e^{-B E} e^{-B D t} ≤ a e^{-B s}`. -/
+theorem mul_exp_neg_mul_le_of_le_mul_add {a B D E s t : ℝ} (ha : 0 ≤ a) (hB : 0 ≤ B)
+    (h : s ≤ D * t + E) :
+    a * Real.exp (-B * E) * Real.exp (-(B * D) * t) ≤ a * Real.exp (-B * s) := by
+  rw [mul_assoc, ← Real.exp_add]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) ha
+  linarith [mul_le_mul_of_nonneg_left h hB]
+
+/-- The inequality `p(z) ≤ D p(z) + E` for the constants of a local control. -/
+theorem LocalControl.le_mul_add_self {c κ D E : ℝ} (h : LocalControl Ω p c κ D E) {z : ℂ}
+    (hz : z ∈ Ω) : p z ≤ D * p z + E :=
+  h.le z hz z (by rw [sub_self, norm_zero]; exact (mul_pos h.c_pos (Real.exp_pos _)).le)
+
+/-! ### Lemma 2.4: (a) ⇔ (b) -/
+
+/-- (a) ⇒ (b) in Lemma 2.4: if `Λ` is the union of `n` weakly separated sequences, then some discs
+`D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at most `n` points of `Λ`. -/
 theorem hasFewNeighbours_of_iUnion (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω)
     {L : Fin n → Set ℂ} (hL : Λ = ⋃ i, L i) (hs : ∀ i, IsWeaklySeparated p (L i)) :
     HasFewNeighbours p Λ n := by
-  classical
   obtain ⟨c, κ, D, E, hl⟩ := hp.exists_localControl
   have h0 : ∀ i, ∀ z ∈ L i, 0 ≤ p z := fun i z hz ↦
     hp.nonneg z (hΛ (hL ▸ mem_iUnion.2 ⟨i, hz⟩))
@@ -69,16 +97,12 @@ theorem hasFewNeighbours_of_iUnion (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ �
     by_contra hne
     rw [mem_ball, dist_eq_norm] at hx hy
     have hpx : p x ≤ D * p z + E :=
-      hl.le z (hΛ hz) x (hx.le.trans (radius_le_radius hε.le (min_le_right _ _)
+      hl.le z (hΛ hz) x (hx.le.trans (mul_exp_neg_mul_le hε.le (min_le_right _ _)
         (le_max_right _ _) hpz))
     have h1 : ε * Real.exp (-C * p z) ≤
         ε₀ * Real.exp (-C₀ * E) / 2 * Real.exp (-(C₀ * D) * p z) :=
-      radius_le_radius hε.le (min_le_left _ _) (le_max_left _ _) hpz
-    have h2 : ε₀ * Real.exp (-C₀ * E) * Real.exp (-(C₀ * D) * p z) ≤
-        ε₀ * Real.exp (-C₀ * p x) := by
-      rw [mul_assoc, ← Real.exp_add]
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hε₀.le
-      nlinarith [mul_le_mul_of_nonneg_left hpx hC₀.le]
+      mul_exp_neg_mul_le hε.le (min_le_left _ _) (le_max_left _ _) hpz
+    have h2 := mul_exp_neg_mul_le_of_le_mul_add hε₀.le hC₀.le hpx
     have h3 : ‖x - y‖ ≤ ‖x - z‖ + ‖y - z‖ := by
       rw [norm_sub_rev y z]; exact norm_sub_le_norm_sub_add_norm_sub x z y
     linarith [hsep i x hxi y hyi hne]
@@ -87,19 +111,49 @@ theorem hasFewNeighbours_of_iUnion (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ �
     Subtype.ext (key (g x) x (hg x) y (hxy ▸ hg y) x.property.2 y.property.2)
   simpa using ENat.card_le_card_of_injective hinj
 
-/-- A maximal subfamily of `Λ` with pairwise disjoint sets `B z`. -/
-private theorem exists_maximal_pairwiseDisjoint (Λ : Set ℂ) (B : ℂ → Set ℂ) :
-    ∃ Γ ⊆ Λ, Γ.PairwiseDisjoint B ∧ ∀ a ∈ Λ, a ∉ Γ → ∃ z ∈ Γ, ¬ Disjoint (B z) (B a) := by
-  obtain ⟨Γ, hΓ⟩ := zorn_subset {Γ : Set ℂ | Γ ⊆ Λ ∧ Γ.PairwiseDisjoint B} fun c hc hch ↦
-    ⟨⋃₀ c, ⟨sUnion_subset fun s hs ↦ (hc hs).1,
-      (pairwiseDisjoint_sUnion hch.directedOn).2 fun s hs ↦ (hc hs).2⟩,
-      fun s hs ↦ subset_sUnion_of_mem hs⟩
-  refine ⟨Γ, hΓ.prop.1, hΓ.prop.2, fun a ha haΓ ↦ ?_⟩
-  by_contra! hcon
-  have hmem : insert a Γ ∈ {Γ : Set ℂ | Γ ⊆ Λ ∧ Γ.PairwiseDisjoint B} :=
-    ⟨insert_subset ha hΓ.prop.1,
-      hΓ.prop.2.insert fun z hz _ ↦ (hcon z hz).symm⟩
-  exact haΓ (hΓ.le_of_ge hmem (subset_insert _ _) (mem_insert _ _))
+/-- The step of (b) ⇒ (a) on two discs: if the discs of radius `ε' e^{-C D p}`, where
+`ε' = ε e^{-C E} / 2`, with centres `z` and `a` intersect, then `|z - a| < ε e^{-C p(a)}`. -/
+private lemma norm_sub_lt_of_not_disjoint {c κ D E ε C : ℝ} {a z : ℂ}
+    (hl : LocalControl Ω p c κ D E) (hε : 0 < ε) (hεc : ε ≤ c) (hκC : κ ≤ C) (ha : a ∈ Ω)
+    (hz : z ∈ Ω)
+    (h : ¬ Disjoint (ball z (ε * Real.exp (-C * E) / 2 * Real.exp (-(C * D) * p z)))
+      (ball a (ε * Real.exp (-C * E) / 2 * Real.exp (-(C * D) * p a)))) :
+    ‖z - a‖ < ε * Real.exp (-C * p a) := by
+  have hC : 0 < C := hl.κ_pos.trans_le hκC
+  have hCC' : C ≤ C * D := le_mul_of_one_le_right hC.le hl.one_le_D
+  set ε' := ε * Real.exp (-C * E) / 2 with hε'def
+  have hε' : 0 < ε' := by positivity
+  have hsmall : 2 * ε' ≤ ε := by
+    have : Real.exp (-C * E) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [hl.E_nonneg])
+    nlinarith
+  obtain ⟨x, hxz, hxa⟩ := not_disjoint_iff.1 h
+  rw [mem_ball] at hxz hxa
+  have hlt : ‖z - a‖ < ε' * Real.exp (-(C * D) * p z) + ε' * Real.exp (-(C * D) * p a) := by
+    rw [← dist_eq_norm]
+    exact (dist_triangle_left z a x).trans_lt (add_lt_add hxz hxa)
+  have hpa := hl.nonneg a ha
+  have hpz := hl.nonneg z hz
+  have hmono : ∀ s t : ℝ, s ≤ t →
+      ε' * Real.exp (-(C * D) * t) ≤ ε' * Real.exp (-(C * D) * s) := fun s t hst ↦
+    mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left hst (by linarith))) hε'.le
+  rcases le_total (p a) (p z) with hle | hle
+  · have h2 : 2 * ε' * Real.exp (-(C * D) * p a) ≤ ε * Real.exp (-C * p a) :=
+      mul_exp_neg_mul_le (by positivity) hsmall hCC' hpa
+    linarith [hmono _ _ hle]
+  · have h2 : 2 * ε' * Real.exp (-(C * D) * p z) = ε * Real.exp (-C * (D * p z + E)) := by
+      have : -C * (D * p z + E) = -C * E + -(C * D) * p z := by ring
+      rw [this, Real.exp_add, hε'def]; ring
+    have h3 : ‖a - z‖ ≤ ε * Real.exp (-C * (D * p z + E)) := by
+      rw [norm_sub_rev]; linarith [hmono _ _ hle]
+    have h4 : ε * Real.exp (-C * (D * p z + E)) ≤ c * Real.exp (-κ * p z) := by
+      refine mul_le_mul hεc (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hl.c_pos.le
+      nlinarith [mul_le_mul hκC (hl.le_mul_add_self hz) hpz hC.le]
+    have h5 : p a ≤ D * p z + E := hl.le z hz a (h3.trans h4)
+    have h6 : ε * Real.exp (-C * (D * p z + E)) ≤ ε * Real.exp (-C * p a) :=
+      mul_le_mul_of_nonneg_left
+        (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left h5 (by linarith))) hε.le
+    linarith [hmono _ _ hle]
 
 /-- (b) ⇒ (a) with fixed constants, by induction on `n`. -/
 private theorem exists_iUnion_aux {c κ D E ε C : ℝ} (hl : LocalControl Ω p c κ D E)
@@ -121,53 +175,23 @@ private theorem exists_iUnion_aux {c κ D E ε C : ℝ} (hl : LocalControl Ω p 
     exact ⟨finZeroElim, by simp [hempty], finZeroElim⟩
   | succ n ih =>
     intro Λ hΛ h
-    set ε' := ε * Real.exp (-C * E) / 2 with hε'def
-    set C' := C * D with hC'def
+    set ε' := ε * Real.exp (-C * E) / 2
+    set C' := C * D
     have hε' : 0 < ε' := by positivity
     have hC' : 0 < C' := by positivity
-    have hsmall : 2 * ε' ≤ ε := by
-      have : Real.exp (-C * E) ≤ 1 :=
-        Real.exp_le_one_iff.2 (by nlinarith [hl.E_nonneg])
-      nlinarith
-    have hCC' : C ≤ C' := le_mul_of_one_le_right hC.le hl.one_le_D
-    obtain ⟨Γ, hΓΛ, hdisj, hmax⟩ := exists_maximal_pairwiseDisjoint Λ
-      fun z ↦ ball z (ε' * Real.exp (-C' * p z))
+    have hr : ∀ z ∈ Λ, ε' * Real.exp (-C' * p z) ≤ ε' := fun z hz ↦
+      mul_le_of_le_one_right hε'.le (Real.exp_le_one_iff.2
+        (by nlinarith [hl.nonneg z (hΛ hz)]))
+    -- a maximal subfamily with disjoint discs
+    obtain ⟨Γ, hΓΛ, hdisj, hmax⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
+      (fun z ↦ ball z (ε' * Real.exp (-C' * p z))) Λ (fun z ↦ ε' * Real.exp (-C' * p z)) 2
+      one_lt_two (fun _ _ ↦ by positivity) ε' hr (fun _ _ ↦ nonempty_ball.2 (by positivity))
     have hnear : ∀ a ∈ Λ \ Γ, ∃ z ∈ Γ, ‖z - a‖ < ε * Real.exp (-C * p a) := by
-      rintro a ⟨ha, haΓ⟩
-      obtain ⟨z, hz, hnd⟩ := hmax a ha haΓ
-      refine ⟨z, hz, ?_⟩
-      obtain ⟨x, hxz, hxa⟩ := not_disjoint_iff.1 hnd
-      rw [mem_ball] at hxz hxa
-      have hlt : ‖z - a‖ < ε' * Real.exp (-C' * p z) + ε' * Real.exp (-C' * p a) := by
-        rw [← dist_eq_norm]
-        exact (dist_triangle_left z a x).trans_lt (add_lt_add hxz hxa)
-      have hpa := hl.nonneg a (hΛ ha)
-      have hpz := hl.nonneg z (hΛ (hΓΛ hz))
-      rcases le_total (p a) (p z) with hle | hle
-      · have h1 : ε' * Real.exp (-C' * p z) ≤ ε' * Real.exp (-C' * p a) :=
-          mul_le_mul_of_nonneg_left
-            (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left hle (by linarith))) hε'.le
-        have h2 : 2 * ε' * Real.exp (-C' * p a) ≤ ε * Real.exp (-C * p a) :=
-          radius_le_radius (by positivity) hsmall hCC' hpa
-        linarith
-      · have h1 : ε' * Real.exp (-C' * p a) ≤ ε' * Real.exp (-C' * p z) :=
-          mul_le_mul_of_nonneg_left
-            (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left hle (by linarith))) hε'.le
-        have h2 : 2 * ε' * Real.exp (-C' * p z) = ε * Real.exp (-C * (D * p z + E)) := by
-          have : -C * (D * p z + E) = -C * E + -C' * p z := by rw [hC'def]; ring
-          rw [this, Real.exp_add, hε'def]; ring
-        have h3 : ‖a - z‖ ≤ ε * Real.exp (-C * (D * p z + E)) := by
-          rw [norm_sub_rev]; linarith
-        have h4 : ε * Real.exp (-C * (D * p z + E)) ≤ c * Real.exp (-κ * p z) := by
-          refine mul_le_mul hεc (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hl.c_pos.le
-          have hDp : p z ≤ D * p z + E := by
-            nlinarith [hl.E_nonneg, mul_le_mul_of_nonneg_right hl.one_le_D hpz]
-          nlinarith [mul_le_mul hκC hDp hpz hC.le]
-        have h5 : p a ≤ D * p z + E := hl.le z (hΛ (hΓΛ hz)) a (h3.trans h4)
-        have h6 : ε * Real.exp (-C * (D * p z + E)) ≤ ε * Real.exp (-C * p a) :=
-          mul_le_mul_of_nonneg_left
-            (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left h5 (by linarith))) hε.le
-        linarith
+      rintro a ⟨ha, -⟩
+      obtain ⟨z, hz, hnd, -⟩ := hmax a ha
+      rw [inter_comm] at hnd
+      exact ⟨z, hz, norm_sub_lt_of_not_disjoint hl hε hεc hκC (hΛ ha) (hΛ (hΓΛ hz))
+        (not_disjoint_iff_nonempty_inter.2 hnd)⟩
     have hrest : ∀ a ∈ Λ \ Γ, ((Λ \ Γ) ∩ ball a (ε * Real.exp (-C * p a))).encard ≤ n := by
       intro a ha
       obtain ⟨z, hz, hza⟩ := hnear a ha
@@ -189,7 +213,8 @@ private theorem exists_iUnion_aux {c κ D E ε C : ℝ} (hl : LocalControl Ω p 
       exacts [hΓΛ hx, hx.1]
     simp [hx]
 
-/-- (b) ⇒ (a) in Lemma 2.4. -/
+/-- (b) ⇒ (a) in Lemma 2.4: if some discs `D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at most `n` points
+of `Λ`, then `Λ` is the union of `n` weakly separated sequences. -/
 theorem HasFewNeighbours.exists_iUnion (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω)
     (h : HasFewNeighbours p Λ n) :
     ∃ L : Fin n → Set ℂ, Λ = ⋃ i, L i ∧ ∀ i, IsWeaklySeparated p (L i) := by
@@ -198,9 +223,12 @@ theorem HasFewNeighbours.exists_iUnion (hp : IsHormanderWeight Ω p) (hΛ : Λ �
   have hmin : 0 < min ε c := lt_min hε hl.c_pos
   refine exists_iUnion_aux hl hmin (min_le_right _ _) (le_max_right C κ) n Λ hΛ
     fun z hz ↦ (encard_le_encard (inter_subset_inter_right _ (ball_subset_ball ?_))).trans (hb z hz)
-  exact radius_le_radius hmin.le (min_le_left _ _) (le_max_left _ _) (hp.nonneg z (hΛ hz))
+  exact mul_exp_neg_mul_le hmin.le (min_le_left _ _) (le_max_left _ _) (hp.nonneg z (hΛ hz))
 
-/-- (b) ⇒ (c) in Lemma 2.4. -/
+/-! ### Lemma 2.4: (b) ⇒ (c) -/
+
+/-- (b) ⇒ (c) in Lemma 2.4: if some discs `D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at most `n + 1`
+points of `Λ`, then `X^n_p(Λ) = X^{n+1}_p(Λ)`. -/
 theorem HasFewNeighbours.diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω)
     (h : HasFewNeighbours p Λ (n + 1)) :
     diffSpace divDiff p Λ n = diffSpace divDiff p Λ (n + 1) := by
@@ -255,9 +283,11 @@ theorem HasFewNeighbours.diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : Λ �
   field_simp
   ring
 
+/-! ### Lemma 2.4: (c) ⇒ (b) -/
+
 /-- The points of `Λ` that have more than `n + 1` points of `Λ` in the disc of radius
 `(l + 1)⁻¹ e^{-l p(z)}` cannot all lie in a fixed compact set, for `l ≥ m`. -/
-private theorem exists_bad_notMem {Q : Set ℂ} (hp : IsHormanderWeight Ω p)
+private theorem exists_bad_notMem {Q : Set ℂ} (h0 : ∀ z ∈ Ω, 0 ≤ p z)
     (hΛ : IsDiscreteIn Λ Ω) (h : ¬ HasFewNeighbours p Λ (n + 1)) (hQ : IsCompact Q)
     (hQΩ : Q ⊆ Ω) (m : ℕ) :
     ∃ l, m ≤ l ∧ ∃ z ∈ Λ, z ∉ Q ∧ ((n + 1 : ℕ) : ℕ∞) <
@@ -272,7 +302,7 @@ private theorem exists_bad_notMem {Q : Set ℂ} (hp : IsHormanderWeight Ω p)
     obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 hU
     filter_upwards [(tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const hδ]
       with l hlδ
-    have hpz := hp.nonneg z (hΛ.1 hzΛ)
+    have hpz := h0 z (hΛ.1 hzΛ)
     have hrad : 1 / ((l : ℝ) + 1) * Real.exp (-(l : ℝ) * p z) ≤ δ := by
       refine (mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.2 ?_)).trans hlδ.le
       rw [neg_mul]
@@ -292,7 +322,7 @@ private theorem exists_bad_notMem {Q : Set ℂ} (hp : IsHormanderWeight Ω p)
   exact ⟨l, (le_max_left _ _).trans hlm, z, hz, fun hzQ ↦ hl z ⟨hz, hzQ⟩ hbad, hbad⟩
 
 /-- The sequence of points of `Λ` with many neighbours used in (c) ⇒ (b). -/
-private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
+private theorem exists_bad_seq {c κ D E : ℝ}
     (hlc : LocalControl Ω p c κ D E) (hΛ : IsDiscreteIn Λ Ω)
     (h : ¬ HasFewNeighbours p Λ (n + 1)) :
     ∃ (a : ℕ → ℂ) (l : ℕ → ℕ) (ρ : ℕ → ℝ), StrictMono l ∧ (∀ k, a k ∈ Λ) ∧
@@ -303,8 +333,8 @@ private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
       ∀ k z, ‖z - a k‖ < ρ k → p z ≤ D * p (a k) + E := by
   have hc := hlc.c_pos
   have hκ := hlc.κ_pos
-  set s : ℂ → ℝ := fun z ↦ c * Real.exp (-κ * p z) with hs
-  set t : ℂ → ℝ := fun z ↦ c * Real.exp (-κ * E) * Real.exp (-(κ * D) * p z) with ht
+  set s : ℂ → ℝ := fun z ↦ c * Real.exp (-κ * p z)
+  set t : ℂ → ℝ := fun z ↦ c * Real.exp (-κ * E) * Real.exp (-(κ * D) * p z)
   obtain ⟨m, hm⟩ := exists_nat_ge (max (κ * D) (c⁻¹ * Real.exp (κ * E)))
   have hsub : ∀ z ∈ Λ, closedBall z (s z) ⊆ Ω := fun z hz w hw ↦
     hlc.mem z (hΛ.1 hz) w (by rwa [mem_closedBall, dist_eq_norm] at hw)
@@ -314,7 +344,7 @@ private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
     (fun x y ↦ x.1 < y.1 ∧ y.2 ∉ closedBall x.2 (s x.2)) fun F hF ↦ by
       have hQ : IsCompact (⋃ x ∈ F, closedBall x.2 (s x.2)) :=
         F.isCompact_biUnion fun x _ ↦ isCompact_closedBall _ _
-      obtain ⟨l, hl, z, hz, hzQ, hbad⟩ := exists_bad_notMem hp hΛ h hQ
+      obtain ⟨l, hl, z, hz, hzQ, hbad⟩ := exists_bad_notMem hlc.nonneg hΛ h hQ
         (iUnion₂_subset fun x hx ↦ hsub _ (hF x hx).2.1) (max m (F.sup Prod.fst + 1))
       refine ⟨(l, z), ⟨(le_max_left _ _).trans hl, hz, hbad⟩, fun x hx ↦ ⟨?_, fun hmem ↦
         hzQ (mem_iUnion₂.2 ⟨x, hx, hmem⟩)⟩⟩
@@ -324,14 +354,9 @@ private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
   set l : ℕ → ℕ := fun k ↦ (f k).1
   set ρ : ℕ → ℝ := fun k ↦ 1 / ((l k : ℝ) + 1) * Real.exp (-(l k : ℝ) * p (a k))
   have haΛ : ∀ k, a k ∈ Λ := fun k ↦ (hf k).2.1
-  have hpa : ∀ k, 0 ≤ p (a k) := fun k ↦ hp.nonneg _ (hΛ.1 (haΛ k))
-  have hts : ∀ k, t (a k) ≤ s (a k) := by
-    intro k
-    simp only [hs, ht]
-    rw [mul_assoc, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hc.le
-    nlinarith [mul_nonneg hκ.le hlc.E_nonneg,
-      mul_le_mul_of_nonneg_right hlc.one_le_D (mul_nonneg hκ.le (hpa k))]
+  have hpa : ∀ k, 0 ≤ p (a k) := fun k ↦ hlc.nonneg _ (hΛ.1 (haΛ k))
+  have hts : ∀ j k, p (a j) ≤ D * p (a k) + E → t (a k) ≤ s (a j) := fun j k h ↦
+    mul_exp_neg_mul_le_of_le_mul_add hc.le hκ.le h
   have hρt : ∀ k, ρ k ≤ t (a k) := by
     intro k
     have hml : (m : ℝ) ≤ l k := by exact_mod_cast (hf k).1
@@ -343,7 +368,9 @@ private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
       rw [neg_mul, Real.exp_neg, one_div, mul_inv, inv_inv]
     refine mul_le_mul h3 (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
     exact mul_le_mul_of_nonneg_right (neg_le_neg h1) (hpa k)
-  have hρs : ∀ k, ρ k ≤ s (a k) := fun k ↦ (hρt k).trans (hts k)
+  have htsk : ∀ k, t (a k) ≤ s (a k) := fun k ↦
+    hts k k (hlc.le_mul_add_self (hΛ.1 (haΛ k)))
+  have hρs : ∀ k, ρ k ≤ s (a k) := fun k ↦ (hρt k).trans (htsk k)
   refine ⟨a, l, ρ, fun j k hjk ↦ (hf' j k hjk).1, haΛ, fun k ↦ rfl, fun k ↦ (hf k).2.2,
     fun k ↦ (closedBall_subset_closedBall (hρs k)).trans (hsub _ (haΛ k)), fun j k hjk ↦ ?_,
     fun k z hz ↦ hlc.le _ (hΛ.1 (haΛ k)) z (hz.le.trans (hρs k))⟩
@@ -354,18 +381,12 @@ private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
       exact not_le.1 (hf' j k hlt).2
     rw [norm_sub_rev] at h1
     by_contra! hcon
-    have h2 : p (a j) ≤ D * p (a k) + E :=
-      hlc.le _ (hΛ.1 (haΛ k)) _ (hcon.trans (hts k))
-    have h3 : t (a k) ≤ s (a j) := by
-      simp only [hs, ht]
-      rw [mul_assoc, ← Real.exp_add]
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hc.le
-      nlinarith [mul_le_mul_of_nonneg_left h2 hκ.le]
-    linarith
+    have h2 : p (a j) ≤ D * p (a k) + E := hlc.le _ (hΛ.1 (haΛ k)) _ (hcon.trans (htsk k))
+    linarith [hts j k h2]
   · have h1 : s (a k) < ‖a j - a k‖ := by
       rw [← dist_eq_norm]
       exact not_le.1 (hf' k j hlt).2
-    exact (hts k).trans_lt h1
+    exact (htsk k).trans_lt h1
 
 /-- Among the sets of `n` points of `Λ`, the product of a function is minimal on one contained in
 `F`, if `f ≤ ρ` on `F` and `ρ ≤ f` on the rest of `Λ`. -/
@@ -374,7 +395,6 @@ private theorem exists_min_prod {f : ℂ → ℝ} {F : Finset ℂ} {ρ : ℝ} (h
     (hout : ∀ z ∈ Λ, z ∉ F → ρ ≤ f z) :
     ∃ S ⊆ F, S.card = n ∧
       ∀ T : Finset ℂ, ↑T ⊆ Λ → T.card = n → ∏ z ∈ S, f z ≤ ∏ z ∈ T, f z := by
-  classical
   obtain ⟨S, hS, hmin⟩ := Finset.exists_min_image (F.powersetCard n) (fun S ↦ ∏ z ∈ S, f z)
     (Finset.powersetCard_nonempty.2 hn)
   rw [Finset.mem_powersetCard] at hS
@@ -439,7 +459,6 @@ private theorem exists_nearest {a : ℂ} {ρ : ℝ} (hΛ : IsDiscreteIn Λ Ω) (
       (∀ z ∈ insert μ S, z ∈ Λ ∧ z ≠ a ∧ ‖z - a‖ < ρ) ∧
       ∀ T : Finset ℂ, ↑T ⊆ Λ \ {a} → T.card = n →
         ∏ z ∈ S, ‖a - z‖ ≤ ∏ z ∈ T, ‖a - z‖ := by
-  classical
   have hfin : (Λ ∩ ball a ρ).Finite :=
     (hΛ.finite_inter (isCompact_closedBall _ _) hΩ).subset
       (inter_subset_inter_right _ ball_subset_closedBall)
@@ -469,12 +488,11 @@ private theorem exists_nearest {a : ℂ} {ρ : ℝ} (hΛ : IsDiscreteIn Λ Ω) (
   exact ⟨this.2.1, this.1, this.2.2⟩
 
 /-- The sequence of step 4 belongs to `X^n`. -/
-private theorem extend_mem_diffSpace {a : ℕ → ℂ} {S : ℕ → Finset ℂ} (hp : IsHormanderWeight Ω p)
+private theorem extend_mem_diffSpace {a : ℕ → ℂ} {S : ℕ → Finset ℂ} (h0 : ∀ z ∈ Ω, 0 ≤ p z)
     (hΛ : Λ ⊆ Ω) (hainj : Function.Injective a)
     (hmin : ∀ k, ∀ T : Finset ℂ, ↑T ⊆ Λ \ {a k} → T.card = n →
       ∏ z ∈ S k, ‖a k - z‖ ≤ ∏ z ∈ T, ‖a k - z‖) :
     Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0 ∈ diffSpace divDiff p Λ n := by
-  classical
   set ω : ℂ → ℂ := Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0 with hωdef
   have hωa : ∀ k, ω (a k) = ∏ z ∈ S k, (a k - z) := fun k ↦ hainj.extend_apply _ _ _
   refine ⟨n + 1, 1, by positivity, one_pos, fun v hv hvΛ ↦ ?_⟩
@@ -504,11 +522,11 @@ private theorem extend_mem_diffSpace {a : ℕ → ℂ} {S : ℕ → Finset ℂ} 
     Nat.cast_one]
   refine le_mul_of_one_le_right (by positivity) (Real.one_le_exp ?_)
   rw [one_mul]
-  exact Finset.sum_nonneg fun i _ ↦ hp.nonneg _ (hΛ (hvΛ i))
+  exact Finset.sum_nonneg fun i _ ↦ h0 _ (hΛ (hvΛ i))
 
 /-- The sequence of step 4 does not belong to `X^{n+1}`. -/
 private theorem extend_notMem_diffSpace {a : ℕ → ℂ} {l : ℕ → ℕ} {ρ : ℕ → ℝ} {S : ℕ → Finset ℂ}
-    {μ : ℕ → ℂ} {D E : ℝ} (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω) (hainj : Function.Injective a)
+    {μ : ℕ → ℂ} {D E : ℝ} (h0 : ∀ z ∈ Ω, 0 ≤ p z) (hΛ : Λ ⊆ Ω) (hainj : Function.Injective a)
     (hl : StrictMono l) (haΛ : ∀ k, a k ∈ Λ)
     (hρ : ∀ k, ρ k = 1 / ((l k : ℝ) + 1) * Real.exp (-(l k : ℝ) * p (a k)))
     (hsep : ∀ j k, j ≠ k → ρ k < ‖a j - a k‖)
@@ -516,7 +534,6 @@ private theorem extend_notMem_diffSpace {a : ℕ → ℂ} {l : ℕ → ℕ} {ρ 
     (hSn : ∀ k, (S k).card = n) (hμS : ∀ k, μ k ∉ S k)
     (hnear : ∀ k, ∀ z ∈ insert (μ k) (S k), z ∈ Λ ∧ z ≠ a k ∧ ‖z - a k‖ < ρ k) :
     Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0 ∉ diffSpace divDiff p Λ (n + 1) := by
-  classical
   set ω : ℂ → ℂ := Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0
   have hωa : ∀ k, ω (a k) = ∏ z ∈ S k, (a k - z) := fun k ↦ hainj.extend_apply _ _ _
   rintro ⟨A, B, hA, hB, hbound⟩
@@ -547,7 +564,7 @@ private theorem extend_notMem_diffSpace {a : ℕ → ℂ} {l : ℕ → ℕ} {ρ 
     rw [norm_sub_rev]
     exact hμlt.le
   have h2 := h1.trans (hbound v hv hvΛ)
-  have hpa : 0 ≤ p (a k) := hp.nonneg _ (hΛ (haΛ k))
+  have hpa : 0 ≤ p (a k) := h0 _ (hΛ (haΛ k))
   have h3 : ∑ z ∈ insert (μ k) (S k), p z ≤ (n + 1) * (D * p (a k) + E) := by
     have := Finset.sum_le_card_nsmul (insert (μ k) (S k)) p (D * p (a k) + E)
       fun z hz ↦ hpnear k z (hnear k z hz).2.2
@@ -567,14 +584,14 @@ private theorem extend_notMem_diffSpace {a : ℕ → ℂ} {l : ℕ → ℕ} {ρ 
   have h7 := le_of_mul_le_mul_right h6 (Real.exp_pos _)
   linarith [(le_max_right _ _).trans hk]
 
-/-- (c) ⇒ (b) in Lemma 2.4. -/
+/-- (c) ⇒ (b) in Lemma 2.4: if `X^n_p(Λ) = X^{n+1}_p(Λ)`, then some discs
+`D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at most `n + 1` points of `Λ`. -/
 theorem hasFewNeighbours_of_diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : IsDiscreteIn Λ Ω)
     (h : diffSpace divDiff p Λ n = diffSpace divDiff p Λ (n + 1)) :
     HasFewNeighbours p Λ (n + 1) := by
-  classical
   by_contra hcon
   obtain ⟨c, κ, D, E, hlc⟩ := hp.exists_localControl
-  obtain ⟨a, l, ρ, hl, haΛ, hρ, hbad, hΩ, hsep, hpnear⟩ := exists_bad_seq hp hlc hΛ hcon
+  obtain ⟨a, l, ρ, hl, haΛ, hρ, hbad, hΩ, hsep, hpnear⟩ := exists_bad_seq hlc hΛ hcon
   have hρ0 : ∀ k, 0 < ρ k := fun k ↦ by rw [hρ k]; positivity
   have hainj : Function.Injective a := by
     intro j k hjk
@@ -584,9 +601,11 @@ theorem hasFewNeighbours_of_diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : Is
     exact (hρ0 k).not_gt this
   choose S μ hSn hμS hnear hmin using fun k ↦
     exists_nearest (n := n) hΛ (hρ0 k) (hΩ k) (hbad k)
-  have hmem := extend_mem_diffSpace hp hΛ.1 hainj hmin
+  have hmem := extend_mem_diffSpace hlc.nonneg hΛ.1 hainj hmin
   rw [h] at hmem
-  exact extend_notMem_diffSpace hp hΛ.1 hainj hl haΛ hρ hsep hpnear hSn hμS hnear hmem
+  exact extend_notMem_diffSpace hlc.nonneg hΛ.1 hainj hl haΛ hρ hsep hpnear hSn hμS hnear hmem
+
+/-! ### Lemma 2.4 and Corollary 2.5 -/
 
 /-- **Lemma 2.4**: for `n ≥ 1`, `Λ` is the union of `n` weakly separated sequences if and only if
 for some `ε, C > 0` the discs `D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at most `n` points of `Λ`, if and
