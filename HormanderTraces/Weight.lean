@@ -41,40 +41,173 @@ structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop 
 /-- The radius of the comparison can be reduced. -/
 theorem LocalControl.mono (h : LocalControl Ω p c κ D E) (hc' : 0 < c') (hc : c' ≤ c)
     (hκ : κ ≤ κ') : LocalControl Ω p c' κ' D E := by
-  sorry
+  have hr : ∀ z ∈ Ω, c' * Real.exp (-κ' * p z) ≤ c * Real.exp (-κ * p z) := by
+    intro z hz
+    have h0 := h.nonneg z hz
+    have : -κ' * p z ≤ -κ * p z := by nlinarith
+    exact mul_le_mul hc (Real.exp_le_exp.2 this) (Real.exp_pos _).le h.c_pos.le
+  exact
+    { c_pos := hc'
+      c_le_one := hc.trans h.c_le_one
+      κ_pos := h.κ_pos.trans_le hκ
+      one_le_D := h.one_le_D
+      E_nonneg := h.E_nonneg
+      nonneg := h.nonneg
+      mem := fun z hz w hw ↦ h.mem z hz w (hw.trans (hr z hz))
+      le := fun z hz w hw ↦ h.le z hz w (hw.trans (hr z hz))
+      ge := fun z hz w hw ↦ h.ge z hz w (hw.trans (hr z hz)) }
 
 /-- A weight has local control for some constants. -/
 theorem IsHormanderWeight.exists_localControl (hp : IsHormanderWeight Ω p) :
     ∃ c κ D E : ℝ, LocalControl Ω p c κ D E := by
-  sorry
+  obtain ⟨K₁, K₂, K₃, K₄, hreg⟩ := hp.regular
+  set k₁ := max K₁ 0 + 1
+  set k₂ := max K₂ 0
+  set k₃ := max K₃ 1
+  set k₄ := max K₄ 0
+  have h1 : 1 ≤ k₁ := by have := le_max_right K₁ 0; linarith
+  have h2 : 0 ≤ k₂ := le_max_right _ _
+  have h3 : 1 ≤ k₃ := le_max_right _ _
+  have h4 : 0 ≤ k₄ := le_max_right _ _
+  have reg : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ Real.exp (-(k₁ * p z + k₂)) →
+      w ∈ Ω ∧ p w ≤ k₃ * p z + k₄ := by
+    intro z hz w hw
+    have h0 := hp.nonneg z hz
+    have hK₁ : K₁ ≤ k₁ := by have := le_max_left K₁ 0; linarith
+    have hK₂ : K₂ ≤ k₂ := le_max_left _ _
+    have hK₃ : K₃ ≤ k₃ := le_max_left _ _
+    have hK₄ : K₄ ≤ k₄ := le_max_left _ _
+    obtain ⟨hwΩ, hpw⟩ := hreg z hz w <| hw.trans <| Real.exp_le_exp.2 <| by
+      nlinarith [mul_le_mul_of_nonneg_right hK₁ h0]
+    exact ⟨hwΩ, hpw.trans (by nlinarith [mul_le_mul_of_nonneg_right hK₃ h0])⟩
+  set c := Real.exp (-(k₁ * k₄ + k₂)) with hc
+  set κ := k₁ * k₃ with hκ
+  have hκ0 : 0 < κ := by positivity
+  have hrz : ∀ z ∈ Ω, c * Real.exp (-κ * p z) ≤ Real.exp (-(k₁ * p z + k₂)) := by
+    intro z hz
+    have h0 := hp.nonneg z hz
+    rw [hc, ← Real.exp_add, Real.exp_le_exp, hκ]
+    have a : k₁ * p z ≤ k₁ * k₃ * p z :=
+      mul_le_mul_of_nonneg_right (le_mul_of_one_le_right (by linarith) h3) h0
+    have b : 0 ≤ k₁ * k₄ := by positivity
+    linarith
+  refine ⟨c, κ, k₃, k₄,
+    { c_pos := Real.exp_pos _
+      c_le_one := ?_
+      κ_pos := hκ0
+      one_le_D := h3
+      E_nonneg := h4
+      nonneg := hp.nonneg
+      mem := fun z hz w hw ↦ (reg z hz w (hw.trans (hrz z hz))).1
+      le := fun z hz w hw ↦ (reg z hz w (hw.trans (hrz z hz))).2
+      ge := fun z hz w hw ↦ ?_ }⟩
+  · rw [hc, Real.exp_le_one_iff]
+    have b : 0 ≤ k₁ * k₄ := by positivity
+    linarith
+  · obtain ⟨hwΩ, hpw⟩ := reg z hz w (hw.trans (hrz z hz))
+    refine (reg w hwΩ z ?_).2
+    rw [norm_sub_rev]
+    refine hw.trans ?_
+    rw [hc, ← Real.exp_add, Real.exp_le_exp, hκ]
+    nlinarith [mul_le_mul_of_nonneg_left hpw (show 0 ≤ k₁ by linarith)]
 
 /-- The weights of the paper in the plane are weights in the sense of Hörmander. -/
 theorem IsWeight.isHormanderWeight (hp : IsWeight p) : IsHormanderWeight univ p := by
-  sorry
+  obtain ⟨K, hK, h1⟩ := hp.w1
+  obtain ⟨D, E, -, -, h2⟩ := hp.w2
+  refine ⟨isOpen_univ, fun z _ ↦ hp.nonneg z, ⟨1 / K, fun z _ ↦ ?_⟩,
+    ⟨0, 0, D, E, fun z _ w hw ↦ ⟨mem_univ _, h2 w z (by simpa using hw)⟩⟩⟩
+  have := h1 z
+  rw [div_mul_eq_mul_div, le_div_iff₀ hK]
+  linarith
 
 /-- The weights of the paper in the disc are weights in the sense of Hörmander. -/
 theorem IsDiscWeight.isHormanderWeight (hφ : IsDiscWeight φ) :
     IsHormanderWeight (ball 0 1) φ := by
-  sorry
+  obtain ⟨K, hK, h1⟩ := hφ.wd1
+  obtain ⟨D, E, -, -, h2⟩ := hφ.wd2
+  refine ⟨isOpen_ball, hφ.nonneg, ⟨1, fun z hz ↦ ?_⟩,
+    ⟨1 / K, Real.log 2, D, E, fun z hz w hw ↦ ?_⟩⟩
+  · have hz' : ‖z‖ < 1 := by simpa using hz
+    have h0 := hφ.nonneg z hz
+    have : Real.log (1 + ‖z‖ ^ 2) ≤ ‖z‖ ^ 2 := by
+      have := Real.log_le_sub_one_of_pos (show 0 < 1 + ‖z‖ ^ 2 by positivity)
+      linarith
+    nlinarith [norm_nonneg z]
+  · have hz' : ‖z‖ < 1 := by simpa using hz
+    have hs : 0 < 1 - ‖z‖ := by linarith
+    have h3 : Real.exp (-(1 / K * φ z)) ≤ 1 - ‖z‖ := by
+      rw [← Real.le_log_iff_exp_le hs]
+      have := h1 z hz
+      rw [one_div, Real.log_inv] at this
+      have : -Real.log (1 - ‖z‖) ≤ φ z / K := by rw [le_div_iff₀ hK]; linarith
+      have e : 1 / K * φ z = φ z / K := by ring
+      rw [e]; linarith
+    have h4 : ‖w - z‖ ≤ (1 - ‖z‖) / 2 := by
+      refine hw.trans ?_
+      rw [neg_add, Real.exp_add, Real.exp_neg (Real.log 2), Real.exp_log two_pos]
+      linarith
+    have h5 : ‖w‖ < 1 := by
+      have := norm_le_norm_add_norm_sub' w z
+      linarith
+    have hwb : w ∈ ball (0 : ℂ) 1 := by simpa using h5
+    refine ⟨hwb, h2 w hwb z hz ?_⟩
+    have h6 : 1 - ‖z‖ ≤ ‖1 - conj z * w‖ := by
+      have a := norm_sub_norm_le (1 : ℂ) (conj z * w)
+      rw [norm_one, norm_mul, RCLike.norm_conj] at a
+      nlinarith [norm_nonneg z, norm_nonneg w]
+    rw [discQuotient, norm_div, div_le_iff₀ (by linarith)]
+    linarith
 
 /-- `1 + |z| ≤ A e^{B p(z)}`: the form in which the condition (w1) is used. -/
 theorem IsHormanderWeight.exists_one_add_norm_le (hp : IsHormanderWeight Ω p) :
     ∃ A B : ℝ, 1 ≤ A ∧ 0 < B ∧ ∀ z ∈ Ω, 1 + ‖z‖ ≤ A * Real.exp (B * p z) := by
-  sorry
+  obtain ⟨M, hM⟩ := hp.growth
+  set M' := max M 0
+  have h0 : 0 ≤ M' := le_max_right _ _
+  refine ⟨2 * Real.exp M', M' + 1, ?_, by linarith, fun z hz ↦ ?_⟩
+  · have := Real.one_le_exp h0
+    linarith
+  have hpz := hp.nonneg z hz
+  have hpos : 0 < 1 + ‖z‖ ^ 2 := by positivity
+  have h1 : 1 + ‖z‖ ^ 2 ≤ Real.exp (M' * (1 + p z)) := by
+    rw [← Real.log_le_iff_le_exp hpos]
+    exact (hM z hz).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by linarith))
+  have h2 : 1 + ‖z‖ ≤ 2 * (1 + ‖z‖ ^ 2) := by nlinarith [sq_nonneg (‖z‖ - 1 / 2)]
+  have h3 : Real.exp (M' * (1 + p z)) ≤ Real.exp M' * Real.exp ((M' + 1) * p z) := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    nlinarith
+  rw [mul_assoc]
+  exact h2.trans (mul_le_mul_of_nonneg_left (h1.trans h3) two_pos.le)
 
 /-- A weight is bounded on the compact subsets of `Ω`. -/
 theorem IsHormanderWeight.exists_le_of_isCompact (hp : IsHormanderWeight Ω p) (hK : IsCompact K)
     (hKΩ : K ⊆ Ω) : ∃ M : ℝ, ∀ z ∈ K, p z ≤ M := by
-  sorry
+  obtain ⟨c, κ, D, E, h⟩ := hp.exists_localControl
+  refine hK.induction_on (p := fun s ↦ ∃ M : ℝ, ∀ z ∈ s, p z ≤ M) ⟨0, by simp⟩
+    (fun s t hst ⟨M, hM⟩ ↦ ⟨M, fun z hz ↦ hM z (hst hz)⟩) ?_ ?_
+  · rintro s t ⟨M, hM⟩ ⟨N, hN⟩
+    refine ⟨max M N, ?_⟩
+    rintro z (hz | hz)
+    · exact (hM z hz).trans (le_max_left _ _)
+    · exact (hN z hz).trans (le_max_right _ _)
+  · intro z hz
+    have hr : 0 < c * Real.exp (-κ * p z) := mul_pos h.c_pos (Real.exp_pos _)
+    refine ⟨ball z (c * Real.exp (-κ * p z)), mem_nhdsWithin_of_mem_nhds (ball_mem_nhds z hr),
+      D * p z + E, fun w hw ↦ h.le z (hKΩ hz) w ?_⟩
+    rw [mem_ball, dist_eq_norm] at hw
+    exact hw.le
 
 /-- A discrete subset of `Ω` has finitely many points in each compact subset of `Ω`. -/
 theorem IsDiscreteIn.finite_inter {Λ : Set ℂ} (hΛ : IsDiscreteIn Λ Ω) (hK : IsCompact K)
     (hKΩ : K ⊆ Ω) : (Λ ∩ K).Finite := by
-  sorry
+  by_contra hinf
+  obtain ⟨z, hz, hacc⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf hK inter_subset_right
+  exact hΛ.2 z (hKΩ hz) (hacc.mono (principal_mono.2 inter_subset_left))
 
 /-- A subset of a discrete subset is discrete. -/
 theorem IsDiscreteIn.mono {Λ Λ' : Set ℂ} (hΛ : IsDiscreteIn Λ Ω) (h : Λ' ⊆ Λ) :
     IsDiscreteIn Λ' Ω := by
-  sorry
+  exact ⟨h.trans hΛ.1, fun z hz hacc ↦ hΛ.2 z hz (hacc.mono (principal_mono.2 h))⟩
 
 end HormanderTraces

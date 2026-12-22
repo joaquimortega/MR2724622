@@ -15,3 +15,9 @@ By the previous lemma `|dslope f v₀ z| ≤ (CAe^{B₁p(v₀)})e^{B₁p(z)}`. T
 (The paper fixes `z₁,…,z_j` and varies `z_{j+1}`; here all the nodes but the first are varied. The estimate is the same.)
 
 **`proposition2_1`**: `f=ω` on `Λ`, `divDiff_congr` and the previous result.
+
+## Implementation notes
+* The difference-quotient estimate is proved in the private lemma `exists_norm_dslope_le_aux`, placed before
+  `deriv_mem_hormanderAlgebra` (which uses it); `IsHormanderWeight.exists_norm_dslope_le` is a direct application.
+* The bound `(|f z| + |f a|)/r`, used in the far region and on the circle, is the private lemma
+  `norm_dslope_le_of_le_dist`. The mathematical argument is that of the blueprint.
