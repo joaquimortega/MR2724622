@@ -90,7 +90,9 @@ private lemma isClosed_boundedTraces (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆
 
 /-! ### Lemma 4.1 -/
 
-/-- Lemma 4.1 (i), with constants that are linear in the bound of the values. -/
+/-- Lemma 4.1 (i), with constants that are linear in the bound of the values: values with
+`|ω| ≤ A e^{B p}` on an interpolating sequence `Γ` are interpolated by a holomorphic function `f`
+with `|f| ≤ C A e^{B' p}` in `Ω`, where `C` and `B'` do not depend on `A` and `ω`. -/
 theorem IsInterpolating.exists_const (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
     (h : IsInterpolating Ω p Γ) (B : ℝ) :
     ∃ C B' : ℝ, 0 < C ∧ 0 < B' ∧ ∀ A : ℝ, 0 ≤ A → ∀ ω : ℂ → ℂ,
@@ -156,6 +158,24 @@ theorem IsInterpolating.exists_const (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆
     simp only [hw]
     rw [mul_assoc, hexp, mul_one]
 
+/-- In an interpolating sequence `Γ`, a value `y` at one point `α` and `0` at the other points are
+interpolated by a holomorphic function, with constants that do not depend on `α` and `y`. -/
+theorem IsInterpolating.exists_apply_eq (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
+    (h : IsInterpolating Ω p Γ) (B : ℝ) :
+    ∃ C B' : ℝ, 0 < C ∧ 0 < B' ∧ ∀ A : ℝ, 0 ≤ A → ∀ α ∈ Γ, ∀ y : ℂ,
+      ‖y‖ ≤ A * Real.exp (B * p α) →
+      ∃ f : ℂ → ℂ, DifferentiableOn ℂ f Ω ∧ (∀ z ∈ Ω, ‖f z‖ ≤ C * A * Real.exp (B' * p z)) ∧
+        f α = y ∧ ∀ x ∈ Γ, x ≠ α → f x = 0 := by
+  classical
+  obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ B
+  refine ⟨C, B', hC, hB', fun A hA α hα y hy ↦ ?_⟩
+  obtain ⟨f, hfd, hfb, hfv⟩ := H A hA (fun x ↦ if x = α then y else 0) fun x _ ↦ by
+    by_cases hx : x = α
+    · simpa [hx] using hy
+    · simp only [ite_eq_right hx, norm_zero]
+      positivity
+  exact ⟨f, hfd, hfb, by simpa using hfv α hα, fun x hx hne ↦ by simpa [hne] using hfv x hx⟩
+
 /-- **Lemma 4.1 (i)**: uniform interpolation. -/
 theorem lemma4_1_i (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInterpolating Ω p Γ)
     {A : ℝ} (hA : 0 < A) (B : ℝ) :
@@ -175,7 +195,7 @@ discrete: the proof is the one indicated after Lemma 4.1, by interpolation of th
 point and a bound of its difference quotient. -/
 theorem IsInterpolating.isWeaklySeparated (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω)
     (h : IsInterpolating Ω p Γ) : IsWeaklySeparated p Γ := by
-  obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ 0
+  obtain ⟨C, B', hC, hB', H⟩ := h.exists_apply_eq hp hΓ 0
   obtain ⟨C₂, B₂, hC₂, hB₂, H₂⟩ := hp.exists_norm_dslope_le hB'.le
   obtain ⟨c, κ, D, E, hl⟩ := hp.exists_localControl
   have hB₂pos : 0 < B₂ := hB'.trans_le hB₂
@@ -192,10 +212,8 @@ theorem IsInterpolating.isWeaklySeparated (hp : IsHormanderWeight Ω p) (hΓ : �
     rw [neg_mul, neg_mul]
     gcongr
     exacts [min_le_left _ _, le_max_left _ _]
-  obtain ⟨f, hf, hb, hv⟩ := H 1 zero_le_one (fun x ↦ if x = z then 1 else 0) fun x _ ↦ by
-    by_cases hx : x = z <;> simp [hx]
-  have hfz : f z = 1 := by simpa using hv z hz
-  have hfw : f w = 0 := by simpa [hzw.symm] using hv w hw
+  obtain ⟨f, hf, hb, hfz, hf0⟩ := H 1 zero_le_one z hz 1 (by simp)
+  have hfw : f w = 0 := hf0 w hw hzw.symm
   have hds := H₂ (C * 1) (by positivity) f hf hb z (hΓ hz) w (hΓ hw)
   have hnorm : ‖dslope f z w‖ = ‖w - z‖⁻¹ := by
     rw [dslope_of_ne _ hzw.symm, slope_def_field, hfz, hfw, zero_sub, norm_div, norm_neg,

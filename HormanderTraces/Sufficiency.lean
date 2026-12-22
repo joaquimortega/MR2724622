@@ -432,23 +432,6 @@ private lemma norm_add_mul_le {H P f : ℂ} {A K M B B₁ D' D'' D₀ x y : ℝ}
   refine (norm_add_le _ _).trans ((add_le_add h1 h2).trans_eq ?_)
   ring
 
-/-- In an interpolating sequence a value at one point can be interpolated, with constants that do
-not depend on the point. -/
-private lemma IsInterpolating.exists_apply_eq {Γ : Set ℂ} (h : IsInterpolating Ω p Γ)
-    (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (B : ℝ) :
-    ∃ C B' : ℝ, 0 < C ∧ 0 < B' ∧ ∀ A : ℝ, 0 ≤ A → ∀ α ∈ Γ, ∀ y : ℂ, ‖y‖ ≤ A * Real.exp (B * p α) →
-      ∃ f : ℂ → ℂ, DifferentiableOn ℂ f Ω ∧ (∀ z ∈ Ω, ‖f z‖ ≤ C * A * Real.exp (B' * p z)) ∧
-        f α = y := by
-  classical
-  obtain ⟨C, B', hC, hB', H⟩ := h.exists_const hp hΓ B
-  refine ⟨C, B', hC, hB', fun A hA α hα y hy ↦ ?_⟩
-  obtain ⟨f, hfd, hfb, hfv⟩ := H A hA (fun x ↦ if x = α then y else 0) fun x _ ↦ by
-    by_cases hx : x = α
-    · simpa [hx] using hy
-    · simp only [ite_eq_right hx, norm_zero]
-      positivity
-  exact ⟨f, hfd, hfb, by simpa using hfv α hα⟩
-
 /-- The step of the induction of Lemma 4.3: from functions with the value `e^{D p(z)}` at the points
 of the first `m` sequences in the disc of centre `z`, one obtains such functions for the first
 `m + 1` sequences, with the same exponent `B` of `e^{p(z)}`. -/
@@ -509,7 +492,7 @@ private lemma exists_of_lt_succ (hp : IsHormanderWeight Ω p) (hc : LocalControl
   have hPα : P α ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun β hβ ↦ sub_ne_zero.2 fun e ↦ hαN (e ▸ hβ)
   set y : ℂ := (Real.exp (D * p z) - H α) / P α with hy
-  obtain ⟨f, hfd, hfb, hfα⟩ :=
+  obtain ⟨f, hfd, hfb, hfα, -⟩ :=
     hex A' hA'.le α hαL y (hcorr z hz H hHd hHb N hNn hNball hHN α hαb hαN)
   have hPd : Differentiable ℂ P := by
     rw [hP]
@@ -639,8 +622,9 @@ private lemma exists_norm_divDiff_le_of_mem_ball {L : Fin (n + 1) → Set ℂ}
   exact mul_le_mul hAj (Real.exp_le_exp.2 (mul_le_mul hBj hsum hsum0 hBs0.le))
     (Real.exp_nonneg _) hAs0.le
 
-/-- The polynomials `P_λ` that interpolate a sequence of `X^n_p(Λ)`, `Λ = ⋃ i, L i`, at the points
-of the disc `D_λ`. -/
+/-- For `ω ∈ X^n_p(Λ)`, `Λ = ⋃ i, L i`, there are polynomials `P_λ` that are equal to `ω` at the
+points of `Λ` in the disc `D_λ`, with `|P_λ(w)| ≤ A e^{B (p(λ) + p(w))}` and constants `A`, `B` that
+do not depend on `λ`. -/
 theorem exists_local_interpolation {L : Fin (n + 1) → Set ℂ} (hp : IsHormanderWeight Ω p)
     (hc : LocalControl Ω p c κ D₀ E₀) (hL : ∀ i, L i ⊆ Ω)
     (h : IsSeparatedCover p L S r a B₀ c κ) {ω : ℂ → ℂ}

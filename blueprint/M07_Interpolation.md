@@ -20,4 +20,5 @@ There is a very similar proof in `../MR2500512/BernsteinAlgebra/TheoremA.lean` (
 
 ## Implementation notes
 * The names are those of the document. `boundedTraces` (the sets `T_m`) is private, with `iUnion_boundedTraces` and `isClosed_boundedTraces`; Baire's theorem is applied to `B₁ = max(B,1)` inside `exists_const`, instead of replacing `B` in the statement.
-* In `IsWeaklySeparated.exists_summable` the constants are `ε' = min(ε,c)` and `C'' = max(C,κ)` for the discs, and the exponent is `2C'' + 4B₁D`.
+* In `IsInterpolating.exists_const` one does not pass to `m ≥ 1` with `T_m ⊆ T_{m+1}`: any `m` given by Baire's theorem is kept, and the constants are `C = 4m/ρ + 1` and `B' = m + 1`.
+* The interpolation of one value at one point and `0` at the others is the public lemma `IsInterpolating.exists_apply_eq`, used in `IsInterpolating.isWeaklySeparated` and in `lemma4_3`.
