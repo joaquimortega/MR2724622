@@ -8,8 +8,6 @@
 
 **`diffSpace_hypDiff`.** Order `0`: equal by definition. Order `n+1`: `1-|v₀| ≤ |1-v̄₀v_{n+1}| ≤ 2`, and `1-|v₀| ≥ e^{-φ(v₀)/K}` by (wd1). So `|δ| ≤ 2|Δ|` and `|Δ| ≤ e^{φ(v₀)/K}|δ|`.
 
-Lean proofs of `mainTheorem`, `hypDiff_succ`, `theorem5_disc` from the other statements: `/data/lean/papers-lean/MR2724622/scratch/rv3_check.lean`.
-
 **`theorem5_disc`**: `mainTheorem` for `Ω=ball 0 1` and `diffSpace_hypDiff`.
 
 **`disc_separation`.** `Λ` is weakly separated (`IsInterpolating.isWeaklySeparated`): `|a-b| ≥ εe^{-Cφ(a)}` for `a≠b`. As `|x-a| ≤ 2ρ(x,a)`, a common point `x` of the pseudo-hyperbolic discs of radii `(ε/4)e^{-Cφ}` gives `|a-b| < (ε/2)(e^{-Cφ(a)}+e^{-Cφ(b)}) ≤ ε max(…)`, impossible.

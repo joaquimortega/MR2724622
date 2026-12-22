@@ -26,4 +26,4 @@ Practical notes.
   wrong or not reasonably formalizable, and describe the shorter one in "Implementation notes" (tag SIMPLIFICATION).
 * The `.lean` files are the source of the statements; `blueprint/Mxx_*.md` were generated from them once. Do not run `scratch/` generators.
 * Work in pieces: put each hard lemma in its own scratch file importing only what it needs, so that independent pieces are checked separately and quickly.
-* Common library: `.lake/packages/AnalysisToolkit/INDEX.md` (read only). Files of the reviewers with proofs that can be copied: `/data/lean/papers-lean/MR2724622/scratch/` and `reviews/` (read only).
+* Common library: `.lake/packages/AnalysisToolkit/INDEX.md` (read only). Reviews: `reviews/`.

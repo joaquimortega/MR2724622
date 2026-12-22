@@ -22,7 +22,7 @@ In Lean: fix `ε₀,C₀`, `u` and `δ_k` outside, and do the induction on `k≤
 
 **`IsSeparatedCover.le_norm_sub`**: `|x-y| ≥ |z-w|-|x-z|-|y-w|`.
 
-**`lemma2_6`**: the previous result with `c=κ=1`, `ε=1`, `b=1`, `B₂=1`. Lean proofs of `le_norm_sub` and `lemma2_6` from the main lemma: `/data/lean/papers-lean/MR2724622/scratch/rv2_iface.lean`.
+**`lemma2_6`**: the previous result with `c=κ=1`, `ε=1`, `b=1`, `B₂=1`.
 
 ## Implementation notes
 Same argument and constants, presented differently. `σ_k` has the closed form `(2/7)(1-q)` with `q = 8^{-k}`, so no finite sums are needed. The constants

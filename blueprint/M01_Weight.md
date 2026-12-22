@@ -13,10 +13,8 @@ then `|w|<1`, and `|1-z̄w| ≥ 1-|z| `, so `ρ(w,z) ≤ 1/2` and (wd2) applies 
 
 **`exists_le_of_isCompact`.** Each `z∈K` has the neighbourhood `ball z (c e^{-κp(z)})`, where `p ≤ Dp(z)+E`. Use `IsCompact.induction_on` (neighbourhoods in `𝓝[K] z`: `mem_nhdsWithin_of_mem_nhds`) or a finite subcover.
 
-Complete Lean proofs of the two `isHormanderWeight` are in `/data/lean/papers-lean/MR2724622/scratch/rv1_check.lean` (`rv1_plane`, `rv1_disc`).
-
 **`IsDiscreteIn.finite_inter`.** If `Λ∩K` is infinite, it has an accumulation point in `K` (`Set.Infinite.exists_accPt_of_subset_isCompact`), and `AccPt.mono`. **`mono`**: `AccPt.mono`.
 
 ## Implementation notes
-* SIMPLIFICATION: `exists_one_add_norm_le` uses `1 + t ≤ 2(1 + t²)` instead of the square root, so `A = 2e^{M'}`, `B = M' + 1`.
+* `exists_one_add_norm_le` uses `1 + t ≤ 2(1 + t²)` instead of the square root, so `A = 2e^{M'}`, `B = M' + 1`.
 * `exists_le_of_isCompact` uses `IsCompact.induction_on`.

@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HormanderTraces.Separation
+public import HormanderTraces.Spaces
 
 /-!
 # The covering of a union of weakly separated sequences
@@ -352,6 +352,31 @@ theorem IsSeparatedCover.le_norm_sub {S : Set ℂ} {r : ℂ → ℝ} {a B c κ :
     have : z - w = -(x - z) + (x - y) + (y - w) := by ring
     rw [this]; exact (norm_add₃_le).trans (by rw [norm_neg])
   linarith
+
+/-- The points of a disc of the covering are in `Ω`, and their weight is comparable with that of
+the centre. -/
+theorem IsSeparatedCover.near {S : Set ℂ} {r : ℂ → ℝ} {a B c κ D E : ℝ}
+    (h : IsSeparatedCover p L S r a B c κ) (hc : LocalControl Ω p c κ D E) (hL : ∀ i, L i ⊆ Ω)
+    {z x : ℂ} (hz : z ∈ S) (hx : x ∈ ball z (r z)) :
+    z ∈ Ω ∧ x ∈ Ω ∧ p x ≤ D * p z + E ∧ p z ≤ D * p x + E := by
+  have hzΩ : z ∈ Ω := iUnion_subset hL (h.subset hz)
+  have hxz : ‖x - z‖ ≤ c * Real.exp (-κ * p z) :=
+    (mem_ball_iff_norm.1 hx).le.trans (h.radius_le z hz)
+  exact ⟨hzΩ, hc.mem z hzΩ x hxz, hc.le z hzΩ x hxz, hc.ge z hzΩ x hxz⟩
+
+/-- The centre of a disc of the covering belongs to the disc. -/
+theorem IsSeparatedCover.mem_ball_self {S : Set ℂ} {r : ℂ → ℝ} {a B c κ : ℝ}
+    (h : IsSeparatedCover p L S r a B c κ) {z : ℂ} (hz : z ∈ S) : z ∈ ball z (r z) :=
+  Metric.mem_ball_self ((mul_pos h.a_pos (Real.exp_pos _)).trans_le (h.le_radius z hz))
+
+/-- A point belongs to at most one disc of the covering. -/
+theorem IsSeparatedCover.eq_of_mem_ball {S : Set ℂ} {r : ℂ → ℝ} {a B c κ : ℝ}
+    (h : IsSeparatedCover p L S r a B c κ) {z w x : ℂ} (hz : z ∈ S) (hw : w ∈ S)
+    (hxz : x ∈ ball z (r z)) (hxw : x ∈ ball w (r w)) : z = w := by
+  by_contra hzw
+  have h1 := h.le_norm_sub hz hw hzw hxz hxw
+  rw [sub_self, norm_zero] at h1
+  exact h1.not_gt (mul_pos h.a_pos (Real.exp_pos _))
 
 /-- **Lemma 2.6**: a union of `n` weakly separated sequences is covered by discs `D_λ = D(λ, r_λ)`
 with centres in a subsequence, which are far from each other and have at most one point of each of

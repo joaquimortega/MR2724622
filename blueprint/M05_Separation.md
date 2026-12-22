@@ -27,7 +27,7 @@ Permute `k` and the last index: by `divDiff_comp_perm` we may assume that `k` is
 6. *`ω∉X^{n+1}`*: with the nodes `S_k∪{μ_k}∪{α_k}`, where `ω` is `0` except at `α_k`, `|Δ^{n+1}ω| = |ω(α_k)|/(|α_k-μ_k|∏_{S_k}|α_k-μ|) = 1/|α_k-μ_k| > (l_k+1)e^{l_kp(α_k)}`. If it is `≤ Ae^{B∑p}`, as `p(μ) ≤ Dp(α_k)+E` for `μ∈F_k`,
    `l_k+1 ≤ Ae^{B(n+1)E}e^{(B((n+1)D+1)-l_k)p(α_k)} ≤ Ae^{B(n+1)E}` when `l_k ≥ B((n+1)D+1)`; false for large `k`.
 
-**`lemma2_4`**: the four implications; write `n=m+1`. Complete Lean proofs of `lemma2_4` and `corollary2_5` from the other statements are in `/data/lean/papers-lean/MR2724622/scratch/rv2_iface.lean`.
+**`lemma2_4`**: the four implications; write `n=m+1`.
 
 **`corollary2_5`** (proof of the paper): `X^0=A_p(Λ)=R_Λ(A_p)⊆X^1` by Proposition 2.1, so `X^0=X^1`, and Lemma 2.4 with `n=1` gives `Λ=L₀` weakly separated.
 

@@ -12,7 +12,7 @@ By Montel's theorem (`TauCeti.montel`) a subsequence converges to `f` holomorphi
 `∏(1-u_j) ≥ 1-∑u_j` is `Finset.one_sub_sum_le_prod` (Tau Ceti, `Algebra/Order/BigOperators/Ring/Finset.lean`), or prove it by induction.
 
 **`lemma4_3_printed_false`.** `p(z)=|z|`, `L=![{1/16},{0}]`, `S={1/16}`, `r=1/8`, `a=1/8`, `B₀=c=κ=1`, `D₀=E₀=1`. At `w=0∈D(1/16,1/8)`, `p(0)=0`, so `e^{D/16} ≤ Ae^{B/16}` for all `D>0`, impossible. Sets with one point are interpolating (constant functions).
-`LocalControl`: `|w-z| ≤ 1`. Lean proofs of the covering and of the contradiction: `cover_example`, `printed_false` in `/data/lean/papers-lean/MR2724622/scratch/rv3_check.lean`; also `rec2`, the formula of the next proof.
+`LocalControl`: `|w-z| ≤ 1`.
 
 **`recHypDiff_counterexample`.** Let `s_k=16^{-(k+1)}`, `a_k=1-s_k`, `η_k=16^{-(k+1)²}`, `c_k=a_k+s_kη_k`, `b=i/2`, `Λ={b}∪{a_k}∪{c_k}`. `{a_k}` and `{c_k}` are sparse: `(15/16)s_k ≤ 1-c_k ≤ s_k`, so `1-c_{k+1} ≤ (1/15)(1-c_k)`. `{b}` is interpolating (constant functions).
 `Λ` is discrete in `𝔻`: each compact subset of `𝔻` is in some `|z| ≤ R<1`, with finitely many points. The function `z` is bounded. For `x≠y`, `δ¹(x,y)=1-x̄y`; so for `a=a_k`, `c=c_k` (real)

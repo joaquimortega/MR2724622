@@ -20,16 +20,14 @@ is weakly separated.
 * (b) ⇒ (c): among `n + 2` points of `Λ`, one is far from the first one.
 * (c) ⇒ (b): if (b) fails, there is `ω ∈ X^n` which is not in `X^{n+1}`.
 
-The file also has two elementary estimates for radii `a e^{-B p(z)}`, used in the covering lemma.
-
 See `blueprint/M05_Separation.md`.
 
 ## Implementation notes
 
-* NOTEBOOK: in (c) ⇒ (b) the paper fixes `C`, constructs `ω`, and chooses `C` depending on `B` at
+* In (c) ⇒ (b) the paper fixes `C`, constructs `ω`, and chooses `C` depending on `B` at
   the end. This does not show `ω ∉ X^{n+1}`, since `B` is arbitrary for one `ω`. Here the radii are
   `(l + 1)⁻¹ e^{-l p(z)}` with `l → ∞`.
-* SIMPLIFICATION: in the claim of step 1 (the bad points cannot all lie in a compact set)
+* In step 1 (the bad points cannot all lie in a compact set)
   every point of the finite set `Λ ∩ Q` stops being bad for `l` large, instead of taking a common
   point of the decreasing sets.
 -/

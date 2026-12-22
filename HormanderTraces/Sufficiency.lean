@@ -27,7 +27,7 @@ See `blueprint/M09_Sufficiency.md`.
 * In Lemma 4.3 the exponent is fixed at the start as `B = n B₁ D₀ + 1` (`1 + |z| ≤ A₁ e^{B₁ p(z)}`,
   `D₀` the constant of the local control), instead of the recursion `B_{m+1} = max (B_m, n B₁ D₀)`:
   the induction starts with `H = 0`, so the same `B` serves at every step.
-* NOTEBOOK: in Lemma 4.3 of the paper the constants `A`, `B` are said not to depend on `D`. Only
+* In Lemma 4.3 of the paper the constants `A`, `B` are said not to depend on `D`. Only
   `B` is independent of `D`, which is what the construction uses.
 * Newton's polynomial is bounded by induction from bounds of all the divided differences and of all
   the products at pairwise different points of the disc, rather than of its initial segments.
@@ -60,8 +60,8 @@ private lemma exists_norm_prod_sub_le (hp : IsHormanderWeight Ω p)
   have hfac : ∀ i ∈ s, ‖w - β i‖ ≤ M := by
     intro i hi
     obtain ⟨hβΩ, hpβ⟩ := hβ i hi
-    have h1 : ‖w - β i‖ ≤ (1 + ‖w‖) * (1 + ‖β i‖) := by
-      nlinarith [norm_sub_le w (β i), mul_nonneg (norm_nonneg w) (norm_nonneg (β i))]
+    have h1 : ‖w - β i‖ ≤ (1 + ‖w‖) * (1 + ‖β i‖) :=
+      (norm_sub_le_one_add_mul_one_add w (β i)).trans_eq (mul_comm _ _)
     have h2 : 1 + ‖β i‖ ≤ A₁ * Real.exp (B₁ * (D₀ * p z + E₀)) :=
       (hg _ hβΩ).trans (by gcongr)
     calc ‖w - β i‖ ≤ (1 + ‖w‖) * (1 + ‖β i‖) := h1
@@ -77,21 +77,6 @@ private lemma exists_norm_prod_sub_le (hp : IsHormanderWeight Ω p)
     _ = K₀ ^ m * Real.exp (m * B₁ * (p w + D₀ * p z)) := by
       rw [hM, mul_pow, ← Real.exp_natCast_mul]
       ring_nf
-
-/-- The points of a disc of the covering are in `Ω`, and their weight is comparable with that of
-the centre. -/
-private lemma IsSeparatedCover.near (hc : LocalControl Ω p c κ D₀ E₀) (hL : ∀ i, L i ⊆ Ω)
-    (h : IsSeparatedCover p L S r a B₀ c κ) {z x : ℂ} (hz : z ∈ S) (hx : x ∈ ball z (r z)) :
-    z ∈ Ω ∧ x ∈ Ω ∧ p x ≤ D₀ * p z + E₀ ∧ p z ≤ D₀ * p x + E₀ := by
-  have hzΩ : z ∈ Ω := iUnion_subset hL (h.subset hz)
-  have hxz : ‖x - z‖ ≤ c * Real.exp (-κ * p z) :=
-    (mem_ball_iff_norm.1 hx).le.trans (h.radius_le z hz)
-  exact ⟨hzΩ, hc.mem z hzΩ x hxz, hc.le z hzΩ x hxz, hc.ge z hzΩ x hxz⟩
-
-/-- The centre of a disc of the covering belongs to the disc. -/
-private lemma IsSeparatedCover.mem_ball_self (h : IsSeparatedCover p L S r a B₀ c κ) {z : ℂ}
-    (hz : z ∈ S) : z ∈ ball z (r z) :=
-  Metric.mem_ball_self ((mul_pos h.a_pos (Real.exp_pos _)).trans_le (h.le_radius z hz))
 
 /-- A disc of the covering has at most one point of each `L i`. -/
 private lemma IsSeparatedCover.exists_finset (h : IsSeparatedCover p L S r a B₀ c κ) {z : ℂ}
@@ -788,11 +773,8 @@ theorem diffSpace_subset_traceSpace {L : Fin (n + 1) → Set ℂ} (hp : IsHorman
   obtain ⟨z, hz, hαz⟩ := mem_iUnion₂.1 (h.cover hα)
   have hother : ∀ z' : S, z' ≠ ⟨z, hz⟩ → t z' α = 0 := by
     intro z' hne
-    have hαz' : α ∉ ball (z' : ℂ) (r z') := by
-      intro hαz'
-      have h1 := h.le_norm_sub z'.property hz (fun e ↦ hne (Subtype.ext e)) hαz' hαz
-      rw [sub_self, norm_zero] at h1
-      exact h1.not_gt (mul_pos h.a_pos (Real.exp_pos _))
+    have hαz' : α ∉ ball (z' : ℂ) (r z') := fun hαz' ↦
+      hne (Subtype.ext (h.eq_of_mem_ball z'.property hz hαz' hαz))
     simp [ht, hF0 z' α ⟨hα, hαz'⟩]
   change ∑' z, t z α = ω α
   rw [tsum_eq_single _ hother]

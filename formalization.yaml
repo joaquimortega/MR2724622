@@ -64,7 +64,7 @@ status:
   scope: >-
     Everything the paper proves, and Lemma 4.1, which it quotes, without literature hypotheses. Not
     formalized: the results on concrete weights quoted for comparison and the remark on Hermite
-    interpolation; no proof uses them. @LINES@ lines in HormanderTraces/ (@FILES@ files); no sorry, axiom or
+    interpolation; no proof uses them. 4498 lines in HormanderTraces/ (13 files); no sorry, axiom or
     native_decide; no linter warning with the Mathlib standard set; 23 theorems checked by lake comparator.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -197,7 +197,7 @@ status:
       comparator_config: "comparator/config.json"
       literature_dependencies: []
     - declaration: "HormanderTraces.isDiscWeight_korenblumWeight"
-      file: "HormanderTraces/Examples.lean"
+      file: "HormanderTraces/Korenblum.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"

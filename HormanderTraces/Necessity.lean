@@ -46,11 +46,7 @@ private lemma norm_divDiff_le_of_ne {L : Fin n → Set ℂ} {S : Set ℂ} {r : �
   have hΛ : (⋃ i, L i) ⊆ Ω := iUnion_subset hL
   have hp0 : ∀ i, 0 ≤ p (v i) := fun i ↦ hc.nonneg _ (hΛ (hvL i))
   set P := ∑ i, p (v i) with hP
-  have hzΩ : z ∈ Ω := hΛ (h.subset hz)
-  have hpz : p z ≤ D * p (v 0) + E := by
-    refine hc.ge z hzΩ (v 0) ?_
-    rw [mem_ball, dist_eq_norm] at h0
-    exact h0.le.trans (h.radius_le z hz)
+  have hpz : p z ≤ D * p (v 0) + E := (h.near hc hL hz h0).2.2.2
   have hp0P : p (v 0) ≤ P := Finset.single_le_sum (fun i _ ↦ hp0 i) (Finset.mem_univ 0)
   have hden : a * Real.exp (-B * (D * P + E)) ≤ ‖v (Fin.last (k + 1)) - v 0‖ := by
     rw [norm_sub_rev]
@@ -141,12 +137,6 @@ theorem exists_iUnion_isInterpolating (hp : IsHormanderWeight Ω p) (hΛ : IsDis
   obtain ⟨c, κ, D, E, hc⟩ := hp.exists_localControl
   obtain ⟨S, r, a, B, hS⟩ := exists_isSeparatedCover hp hLΩ hs (c := c) (κ := κ) hc.c_pos
   have hD : 0 < D := zero_lt_one.trans_le hc.one_le_D
-  have huniq : ∀ z ∈ S, ∀ w ∈ S, ∀ x, x ∈ ball z (r z) → x ∈ ball w (r w) → z = w := by
-    intro z hz w hw x hxz hxw
-    by_contra hzw
-    have := hS.le_norm_sub hz hw hzw hxz hxw
-    rw [sub_self, norm_zero] at this
-    exact this.not_gt (mul_pos hS.a_pos (Real.exp_pos _))
   set ω' : ℂ → ℂ := fun x ↦
     if hx : ∃ y ∈ L j, ∃ z ∈ S, x ∈ ball z (r z) ∧ y ∈ ball z (r z) then ω hx.choose else 0
     with hω'
@@ -155,7 +145,7 @@ theorem exists_iUnion_isInterpolating (hp : IsHormanderWeight Ω p) (hΛ : IsDis
     have hex : ∃ y ∈ L j, ∃ z ∈ S, x ∈ ball z (r z) ∧ y ∈ ball z (r z) :=
       ⟨y, hy.1, z, hz, hx, hy.2⟩
     obtain ⟨hy', w, hw, hxw, hyw⟩ := hex.choose_spec
-    obtain rfl := huniq w hw z hz x hxw hx
+    obtain rfl := hS.eq_of_mem_ball hw hz hxw hx
     simp only [hω', dite_eq_left hex]
     exact congrArg ω (hS.subsingleton j w hw ⟨hy', hyw⟩ hy)
   have hzero : ∀ x, (¬ ∃ y ∈ L j, ∃ z ∈ S, x ∈ ball z (r z) ∧ y ∈ ball z (r z)) → ω' x = 0 :=
@@ -174,10 +164,8 @@ theorem exists_iUnion_isInterpolating (hp : IsHormanderWeight Ω p) (hΛ : IsDis
       positivity
     obtain ⟨y, hy, z, hz, hxz, hyz⟩ := hex
     rw [hval z hz x hxz y ⟨hy, hyz⟩]
-    have hzΩ : z ∈ Ω := iUnion_subset hLΩ (hS.subset hz)
-    rw [mem_ball, dist_eq_norm] at hxz hyz
-    have h1 : p y ≤ D * p z + E := hc.le z hzΩ y (hyz.le.trans (hS.radius_le z hz))
-    have h2 : p z ≤ D * p x + E := hc.ge z hzΩ x (hxz.le.trans (hS.radius_le z hz))
+    have h1 : p y ≤ D * p z + E := (hS.near hc hLΩ hz hyz).2.2.1
+    have h2 : p z ≤ D * p x + E := (hS.near hc hLΩ hz hxz).2.2.2
     have h3 : p y ≤ D * D * p x + (D * E + E) := by
       have := mul_le_mul_of_nonneg_left h2 hD.le
       linarith
@@ -195,7 +183,7 @@ theorem exists_iUnion_isInterpolating (hp : IsHormanderWeight Ω p) (hΛ : IsDis
     · have : ∀ x ∈ ball z (r z), ω' x = 0 := by
         refine fun x hx ↦ hzero x ?_
         rintro ⟨t, ht, w, hw, hxw, htw⟩
-        obtain rfl := huniq w hw z hz x hxw hx
+        obtain rfl := hS.eq_of_mem_ball hw hz hxw hx
         exact hex ⟨t, ht, htw⟩
       rw [this x hx.2, this y hy.2]
   obtain ⟨f, hf, hfω⟩ := hmem

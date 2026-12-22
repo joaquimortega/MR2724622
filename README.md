@@ -49,7 +49,7 @@ A corrected version of the paper is [`fixed/hormander_traces_fixed.pdf`](fixed/h
 ## Status
 
 **No `sorry`.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 23 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`HormanderTracesChallenge.lean`](HormanderTracesChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (@LINES@ lines, @FILES@ files) builds without warnings with the Mathlib standard linter set; see
+[`HormanderTracesChallenge.lean`](HormanderTracesChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (4498 lines, 13 files) builds without warnings with the Mathlib standard linter set; see
 [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 ## Building

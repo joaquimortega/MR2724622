@@ -8,7 +8,7 @@
 
 There is a very similar proof in `../MR2500512/BernsteinAlgebra/TheoremA.lean` (`boundedTraces`, `isClosed_boundedTraces`), which can be adapted with attribution, except the proof that the sets are closed: it needs a continuous majorant, and `p` is not continuous here. Use `TauCeti.montel` with `exists_le_of_isCompact`.
 
-**`lemma4_1_i`**: reformulation. Lean proofs of `lemma4_1_i`, `lemma4_1_ii`, `mono` from the other statements: `/data/lean/papers-lean/MR2724622/scratch/rv2_iface.lean`.
+**`lemma4_1_i`**: reformulation.
 
 **`IsInterpolating.isWeaklySeparated`.** Apply `exists_const` with `B=0`, `A=1` to `ω=1_{γ}`: `f_γ(γ)=1`, `f_γ=0` in the rest of `Γ`, `|f_γ| ≤ Ce^{B'p}`. By `exists_norm_dslope_le`, `1/|γ-γ'| = |dslope f_γ γ γ'| ≤ C₂e^{B₂(p(γ)+p(γ'))}`. If `|γ-γ'| ≤ ce^{-κp(γ)}`, then
 `p(γ') ≤ Dp(γ)+E` and `|γ-γ'| ≥ C₂⁻¹e^{-B₂E}e^{-B₂(1+D)p(γ)}`; otherwise `|γ-γ'| > ce^{-κp(γ)}`. Conclude with `isWeaklySeparated_of_le_norm_sub`.

@@ -187,7 +187,7 @@ theorem one_sub_norm_le_norm_one_sub_mul {a : ℂ} (ha : ‖a‖ ≤ 1) (z : ℂ
 /-- The weights of the paper in the disc are weights in the sense of Hörmander. -/
 theorem IsDiscWeight.isHormanderWeight (hφ : IsDiscWeight φ) :
     IsHormanderWeight (ball 0 1) φ := by
-  obtain ⟨K, hK, h1⟩ := exists_exp_le_one_sub_norm hφ
+  obtain ⟨K, -, h1⟩ := exists_exp_le_one_sub_norm hφ
   obtain ⟨D, E, -, -, h2⟩ := hφ.wd2
   refine ⟨isOpen_ball, hφ.nonneg, ⟨1, fun z hz ↦ ?_⟩,
     ⟨1 / K, Real.log 2, D, E, fun z hz w hw ↦ ?_⟩⟩
@@ -198,7 +198,6 @@ theorem IsDiscWeight.isHormanderWeight (hφ : IsDiscWeight φ) :
       linarith
     nlinarith [norm_nonneg z]
   · have hz' : ‖z‖ < 1 := by simpa using hz
-    have hs : 0 < 1 - ‖z‖ := by linarith
     have h3 : Real.exp (-(1 / K * φ z)) ≤ 1 - ‖z‖ := by
       rw [one_div_mul_eq_div]
       exact h1 z hz

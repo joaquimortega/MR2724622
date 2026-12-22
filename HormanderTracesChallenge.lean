@@ -147,14 +147,20 @@ variable {Ω K : Set ℂ} {p φ : ℂ → ℝ} {c κ D E c' κ' : ℝ}
 /-- Quantitative form of the condition (w2) for a weight on `Ω`: if `z ∈ Ω` and
 `|w - z| ≤ c e^{-κ p(z)}`, then `w ∈ Ω`, and `p(z)` and `p(w)` are comparable. -/
 structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop where
+  /-- The radius is `c e^{-κ p(z)}` with `0 < c ≤ 1` and `0 < κ`. -/
   c_pos : 0 < c
   c_le_one : c ≤ 1
   κ_pos : 0 < κ
+  /-- The values are compared by `p ↦ D p + E` with `1 ≤ D` and `0 ≤ E`. -/
   one_le_D : 1 ≤ D
   E_nonneg : 0 ≤ E
+  /-- `p` is nonnegative on `Ω`. -/
   nonneg : ∀ z ∈ Ω, 0 ≤ p z
+  /-- The disc of centre `z` and radius `c e^{-κ p(z)}` is contained in `Ω`. -/
   mem : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → w ∈ Ω
+  /-- On that disc, `p(w)` is bounded by `D p(z) + E`. -/
   le : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p w ≤ D * p z + E
+  /-- On that disc, `p(z)` is bounded by `D p(w) + E`. -/
   ge : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p z ≤ D * p w + E
 
 end HormanderTraces
@@ -170,9 +176,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
-
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -201,15 +205,13 @@ end
 end
 
 run_cmd do
-  let source := `HormanderTraces.Examples
+  let source := `HormanderTraces.Korenblum
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
 
 open Metric Set Filter Topology
-
-open scoped ComplexConjugate
 
 @[expose] public noncomputable section
 
@@ -264,9 +266,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
-
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -302,9 +302,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
-
-open scoped ComplexConjugate
+open Metric
 
 @[expose] public noncomputable section
 
@@ -340,9 +338,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
-
-open scoped ComplexConjugate
+open Metric Set Filter
 
 @[expose] public noncomputable section
 
@@ -379,9 +375,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
-
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -417,8 +411,6 @@ section
 
 open Metric Set Filter Topology
 
-open scoped ComplexConjugate
-
 @[expose] public noncomputable section
 
 namespace HormanderTraces
@@ -452,9 +444,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
-
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -498,7 +488,7 @@ run_cmd do
 
 section
 
-open Metric Set Filter Topology
+open Metric Set
 
 open scoped ComplexConjugate
 
@@ -549,13 +539,36 @@ end
 end
 
 run_cmd do
-  let source := `HormanderTraces.Examples
+  let source := `HormanderTraces.Korenblum
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
 section
 
 open Metric Set Filter Topology
+
+@[expose] public noncomputable section
+
+namespace HormanderTraces
+
+/-- The weight of the Korenblum algebra is a weight in the disc. -/
+theorem isDiscWeight_korenblumWeight : IsDiscWeight korenblumWeight := by
+  sorry
+
+end HormanderTraces
+
+end
+
+end
+
+run_cmd do
+  let source := `HormanderTraces.Examples
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Metric Set
 
 open scoped ComplexConjugate
 
@@ -565,10 +578,6 @@ namespace HormanderTraces
 
 /-- `p(z) = |Im z| + log(1 + |z|)` is a weight in the plane (Section 1). -/
 theorem isWeight_abs_im_add_log : IsWeight fun z ↦ |z.im| + Real.log (1 + ‖z‖) := by
-  sorry
-
-/-- The weight of the Korenblum algebra is a weight in the disc. -/
-theorem isDiscWeight_korenblumWeight : IsDiscWeight korenblumWeight := by
   sorry
 
 /-- **Lemma 4.3 is false as printed**, with a constant `A` that does not depend on `D`. In the
