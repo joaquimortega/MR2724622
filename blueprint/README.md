@@ -15,7 +15,7 @@ the documents `Mxx_*.md` contain the proofs, in the detail needed to formalize t
 | M08 | `Necessity` | Section 3 | M05, M06 |
 | M09 | `Sufficiency` | Section 4 | M06, M07 |
 | M10 | `Main` | Theorem 1.4, Section 5 | M08, M09 |
-| M11 | `Examples` | examples of weights, counterexample for Section 5 | M10 |
+| M11 | `Korenblum`, `Examples` | examples of weights, sparse sequences, counterexamples to Lemma 4.3 as printed and for Section 5 | M10 |
 
 **One proof for the plane and the disc.** Section 5 says that the proofs in the plane can be adapted to the disc, mutatis mutandis. To do it once, everything is proved for a weight on an open set `Ω`
 in the sense of Hörmander (`IsHormanderWeight`): `log(1+|z|²) = O(1+p)`, and `|w-z| ≤ e^{-(K₁p(z)+K₂)}` implies `w ∈ Ω`, `p(w) ≤ K₃p(z)+K₄`. The weights of the paper in `ℂ` and in `𝔻` are of this kind.
