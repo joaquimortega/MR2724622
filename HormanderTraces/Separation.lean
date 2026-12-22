@@ -47,29 +47,6 @@ have at most `n` points of `Λ`. -/
 def HasFewNeighbours (p : ℂ → ℝ) (Λ : Set ℂ) (n : ℕ) : Prop :=
   ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ ∀ z ∈ Λ, (Λ ∩ ball z (ε * Real.exp (-C * p z))).encard ≤ n
 
-/-! ### Radii of the form `a e^{-B p(z)}` -/
-
-/-- A smaller factor and a larger exponent give a smaller radius:
-`ε e^{-C t} ≤ ε' e^{-C' t}` if `0 ≤ ε ≤ ε'`, `C' ≤ C` and `0 ≤ t`. -/
-theorem mul_exp_neg_mul_le {ε ε' C C' t : ℝ} (hε : 0 ≤ ε) (h : ε ≤ ε') (hC : C' ≤ C)
-    (ht : 0 ≤ t) : ε * Real.exp (-C * t) ≤ ε' * Real.exp (-C' * t) :=
-  mul_le_mul h (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg hC) ht))
-    (Real.exp_pos _).le (hε.trans h)
-
-/-- A radius at a point with weight `t` can be compared with a radius at a point with weight
-`s ≤ D t + E`: then `a e^{-B E} e^{-B D t} ≤ a e^{-B s}`. -/
-theorem mul_exp_neg_mul_le_of_le_mul_add {a B D E s t : ℝ} (ha : 0 ≤ a) (hB : 0 ≤ B)
-    (h : s ≤ D * t + E) :
-    a * Real.exp (-B * E) * Real.exp (-(B * D) * t) ≤ a * Real.exp (-B * s) := by
-  rw [mul_assoc, ← Real.exp_add]
-  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) ha
-  linarith [mul_le_mul_of_nonneg_left h hB]
-
-/-- The inequality `p(z) ≤ D p(z) + E` for the constants of a local control. -/
-theorem LocalControl.le_mul_add_self {c κ D E : ℝ} (h : LocalControl Ω p c κ D E) {z : ℂ}
-    (hz : z ∈ Ω) : p z ≤ D * p z + E :=
-  h.le z hz z (by rw [sub_self, norm_zero]; exact (mul_pos h.c_pos (Real.exp_pos _)).le)
-
 /-! ### Lemma 2.4: (a) ⇔ (b) -/
 
 /-- (a) ⇒ (b) in Lemma 2.4: if `Λ` is the union of `n` weakly separated sequences, then some discs
@@ -257,10 +234,7 @@ theorem HasFewNeighbours.diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : Λ �
     refine (hω _ (hw.comp hf) fun i ↦ hvΛ _).trans ?_
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ hB.le)) hA.le
     rw [← hsum]
-    calc ∑ i, p (w (f i)) = ∑ j ∈ Finset.univ.map ⟨f, hf⟩, p (w j) := by
-          rw [Finset.sum_map]; rfl
-      _ ≤ ∑ j, p (w j) :=
-          Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun j _ _ ↦ hpv _
+    exact sum_comp_le_sum hf (fun _ ↦ Finset.mem_univ _) (f := fun j ↦ p (w j)) fun j _ ↦ hpv _
   have hden : ε * Real.exp (-C * p (v 0)) ≤ ‖w (Fin.last (n + 1)) - w 0‖ := by
     rw [hwl, hw0, ← dist_eq_norm]
     exact not_lt.1 hk

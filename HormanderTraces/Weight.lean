@@ -31,11 +31,21 @@ namespace HormanderTraces
 
 variable {Ω K : Set ℂ} {p φ : ℂ → ℝ} {c κ D E c' κ' : ℝ}
 
-/-- The radius `a e^{-l t}` increases with the factor `a` and decreases with the exponent `l`. -/
-theorem mul_exp_neg_mul_le {a b k l t : ℝ} (hab : a ≤ b) (hb : 0 ≤ b) (hkl : k ≤ l) (ht : 0 ≤ t) :
-    a * Real.exp (-l * t) ≤ b * Real.exp (-k * t) :=
-  mul_le_mul hab (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg hkl) ht))
-    (Real.exp_pos _).le hb
+/-- A smaller factor and a larger exponent give a smaller radius:
+`ε e^{-C t} ≤ ε' e^{-C' t}` if `0 ≤ ε ≤ ε'`, `C' ≤ C` and `0 ≤ t`. -/
+theorem mul_exp_neg_mul_le {ε ε' C C' t : ℝ} (hε : 0 ≤ ε) (h : ε ≤ ε') (hC : C' ≤ C)
+    (ht : 0 ≤ t) : ε * Real.exp (-C * t) ≤ ε' * Real.exp (-C' * t) :=
+  mul_le_mul h (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (neg_le_neg hC) ht))
+    (Real.exp_pos _).le (hε.trans h)
+
+/-- A radius at a point with weight `t` can be compared with a radius at a point with weight
+`s ≤ D t + E`: then `a e^{-B E} e^{-B D t} ≤ a e^{-B s}`. -/
+theorem mul_exp_neg_mul_le_of_le_mul_add {a B D E s t : ℝ} (ha : 0 ≤ a) (hB : 0 ≤ B)
+    (h : s ≤ D * t + E) :
+    a * Real.exp (-B * E) * Real.exp (-(B * D) * t) ≤ a * Real.exp (-B * s) := by
+  rw [mul_assoc, ← Real.exp_add]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) ha
+  linarith [mul_le_mul_of_nonneg_left h hB]
 
 /-- `|z - w| ≤ (1 + |w|) (1 + |z|)`. With the condition (w1) this bounds the distance of two points
 in terms of their weights. -/
@@ -71,11 +81,16 @@ structure LocalControl (Ω : Set ℂ) (p : ℂ → ℝ) (c κ D E : ℝ) : Prop 
   /-- On that disc, `p(z)` is bounded by `D p(w) + E`. -/
   ge : ∀ z ∈ Ω, ∀ w, ‖w - z‖ ≤ c * Real.exp (-κ * p z) → p z ≤ D * p w + E
 
+/-- The inequality `p(z) ≤ D p(z) + E` for the constants of a local control. -/
+theorem LocalControl.le_mul_add_self (h : LocalControl Ω p c κ D E) {z : ℂ}
+    (hz : z ∈ Ω) : p z ≤ D * p z + E :=
+  h.le z hz z (by rw [sub_self, norm_zero]; exact (mul_pos h.c_pos (Real.exp_pos _)).le)
+
 /-- The radius of the comparison can be reduced. -/
 theorem LocalControl.mono (h : LocalControl Ω p c κ D E) (hc' : 0 < c') (hc : c' ≤ c)
     (hκ : κ ≤ κ') : LocalControl Ω p c' κ' D E := by
   have hr : ∀ z ∈ Ω, c' * Real.exp (-κ' * p z) ≤ c * Real.exp (-κ * p z) := fun z hz ↦
-    mul_exp_neg_mul_le hc h.c_pos.le hκ (h.nonneg z hz)
+    mul_exp_neg_mul_le hc'.le hc hκ (h.nonneg z hz)
   exact
     { c_pos := hc'
       c_le_one := hc.trans h.c_le_one
@@ -151,10 +166,28 @@ theorem IsWeight.isHormanderWeight (hp : IsWeight p) : IsHormanderWeight univ p 
   rw [div_mul_eq_mul_div, le_div_iff₀ hK]
   linarith
 
+/-- (wd1) in exponential form. -/
+theorem exists_exp_le_one_sub_norm (hφ : IsDiscWeight φ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ z ∈ ball (0 : ℂ) 1, Real.exp (-(φ z / K)) ≤ 1 - ‖z‖ := by
+  obtain ⟨K, hK, h⟩ := hφ.wd1
+  refine ⟨K, hK, fun z hz ↦ ?_⟩
+  have h1 : 0 < 1 - ‖z‖ := sub_pos.2 (mem_ball_zero_iff.1 hz)
+  have h2 := h z hz
+  rw [one_div, Real.log_inv] at h2
+  rw [← Real.le_log_iff_exp_le h1, neg_le, le_div_iff₀ hK]
+  linarith
+
+/-- `1 - |z| ≤ |1 - a z|` if `|a| ≤ 1`. -/
+theorem one_sub_norm_le_norm_one_sub_mul {a : ℂ} (ha : ‖a‖ ≤ 1) (z : ℂ) :
+    1 - ‖z‖ ≤ ‖1 - a * z‖ := by
+  have h := norm_sub_norm_le (1 : ℂ) (a * z)
+  rw [norm_one, norm_mul] at h
+  linarith [mul_le_of_le_one_left (norm_nonneg z) ha]
+
 /-- The weights of the paper in the disc are weights in the sense of Hörmander. -/
 theorem IsDiscWeight.isHormanderWeight (hφ : IsDiscWeight φ) :
     IsHormanderWeight (ball 0 1) φ := by
-  obtain ⟨K, hK, h1⟩ := hφ.wd1
+  obtain ⟨K, hK, h1⟩ := exists_exp_le_one_sub_norm hφ
   obtain ⟨D, E, -, -, h2⟩ := hφ.wd2
   refine ⟨isOpen_ball, hφ.nonneg, ⟨1, fun z hz ↦ ?_⟩,
     ⟨1 / K, Real.log 2, D, E, fun z hz w hw ↦ ?_⟩⟩
@@ -167,12 +200,8 @@ theorem IsDiscWeight.isHormanderWeight (hφ : IsDiscWeight φ) :
   · have hz' : ‖z‖ < 1 := by simpa using hz
     have hs : 0 < 1 - ‖z‖ := by linarith
     have h3 : Real.exp (-(1 / K * φ z)) ≤ 1 - ‖z‖ := by
-      rw [← Real.le_log_iff_exp_le hs]
-      have := h1 z hz
-      rw [one_div, Real.log_inv] at this
-      have : -Real.log (1 - ‖z‖) ≤ φ z / K := by rw [le_div_iff₀ hK]; linarith
-      have e : 1 / K * φ z = φ z / K := by ring
-      rw [e]; linarith
+      rw [one_div_mul_eq_div]
+      exact h1 z hz
     have h4 : ‖w - z‖ ≤ (1 - ‖z‖) / 2 := by
       refine hw.trans ?_
       rw [neg_add, Real.exp_add, Real.exp_neg (Real.log 2), Real.exp_log two_pos]
@@ -183,9 +212,8 @@ theorem IsDiscWeight.isHormanderWeight (hφ : IsDiscWeight φ) :
     have hwb : w ∈ ball (0 : ℂ) 1 := by simpa using h5
     refine ⟨hwb, h2 w hwb z hz ?_⟩
     have h6 : 1 - ‖z‖ ≤ ‖1 - conj z * w‖ := by
-      have a := norm_sub_norm_le (1 : ℂ) (conj z * w)
-      rw [norm_one, norm_mul, RCLike.norm_conj] at a
-      nlinarith [norm_nonneg z, norm_nonneg w]
+      rw [mul_comm, ← Complex.norm_conj z]
+      exact one_sub_norm_le_norm_one_sub_mul h5.le _
     rw [discQuotient, norm_div, div_le_iff₀ (by linarith)]
     linarith
 

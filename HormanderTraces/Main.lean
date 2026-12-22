@@ -37,27 +37,9 @@ namespace HormanderTraces
 
 variable {Ω Λ : Set ℂ} {p φ : ℂ → ℝ} {n : ℕ}
 
-/-- (wd1) in exponential form. -/
-private theorem exists_exp_le_one_sub_norm (hφ : IsDiscWeight φ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ z ∈ ball (0 : ℂ) 1, Real.exp (-(φ z / K)) ≤ 1 - ‖z‖ := by
-  obtain ⟨K, hK, h⟩ := hφ.wd1
-  refine ⟨K, hK, fun z hz ↦ ?_⟩
-  have h1 : 0 < 1 - ‖z‖ := sub_pos.2 (mem_ball_zero_iff.1 hz)
-  have h2 := h z hz
-  rw [one_div, Real.log_inv] at h2
-  rw [← Real.le_log_iff_exp_le h1, neg_le, le_div_iff₀ hK]
-  linarith
-
 /-- The modulus of `discQuotient a z` is the pseudo-hyperbolic distance of Tau Ceti. -/
 theorem norm_discQuotient (a z : ℂ) : ‖discQuotient a z‖ = TauCeti.pseudoHyperbolicExpr z a := by
   rw [discQuotient, TauCeti.pseudoHyperbolicExpr_def]
-
-/-- `1 - |z| ≤ |1 - a z|` if `|a| ≤ 1`. -/
-theorem one_sub_norm_le_norm_one_sub_mul {a : ℂ} (ha : ‖a‖ ≤ 1) (z : ℂ) :
-    1 - ‖z‖ ≤ ‖1 - a * z‖ := by
-  have h := norm_sub_norm_le (1 : ℂ) (a * z)
-  rw [norm_one, norm_mul] at h
-  linarith [mul_le_of_le_one_left (norm_nonneg z) ha]
 
 /-- Bounds for the denominator of `discQuotient`. -/
 private theorem norm_one_sub_conj_mul_bounds {a z : ℂ} (ha : a ∈ ball (0 : ℂ) 1)

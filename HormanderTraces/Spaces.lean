@@ -223,10 +223,10 @@ theorem exists_common_le_norm_sub {n : ℕ} {L : Fin n → Set ℂ} (h0 : ∀ i,
     have hp : 0 ≤ p z := h0 i z hz
     induction i using Fin.cases with
     | zero =>
-      exact (mul_exp_neg_mul_le (min_le_right _ _) hε'.le (le_max_right _ _) hp).trans
+      exact (mul_exp_neg_mul_le (lt_min hε hε').le (min_le_right _ _) (le_max_right _ _) hp).trans
         (h' z hz w hw hzw)
     | succ i =>
-      exact (mul_exp_neg_mul_le (min_le_left _ _) hε.le (le_max_left _ _) hp).trans
+      exact (mul_exp_neg_mul_le (lt_min hε hε').le (min_le_left _ _) (le_max_left _ _) hp).trans
         (h i z hz w hw hzw)
 
 /-- Conversely, such a lower bound gives the weak separation. -/
