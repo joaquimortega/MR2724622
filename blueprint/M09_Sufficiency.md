@@ -19,3 +19,7 @@ Bound: `Ae^{B_mp(z)}e^{D'p(w)}+A'''e^{D'''p(w)}Ke^{nB₁(p(w)+D₀p(z))}`, so `B
 **`diffSpace_subset_traceSpace`.** Let `LC(c,κ,D₀,E₀)`; the `Lᵢ` are weakly separated (`IsInterpolating.isWeaklySeparated`); let `(S,r)` be the covering of Lemma 2.6 with radii `≤ce^{-κp}`. `S` is weakly separated (field `separated`), so `∑_{z∈S}e^{-Cp(z)}<∞` for some `C>0`. Constants: `B_F,A_F` of Lemma 4.2, `B_G` of Lemma 4.3,
 `A_P,B_P` of the polynomials. Let `D=B_F+B_G+B_P+C`, and then `A_G,D'` for this `D`. `f(w)=∑_{z∈S}F_z(w)G_z(w)P_z(w)e^{-Dp(z)}`, with terms bounded by `A_FA_GA_Pe^{(B_F+D'+B_P)p(w)}e^{-Cp(z)}`. The series converges, `|f| ≤ A'e^{(B_F+D'+B_P)p}`, and `f` is holomorphic: near each `w₀∈Ω` `p` is bounded, so the
 convergence is uniform there (`differentiableOn_tsum_of_summable_norm` in the disc near `w₀`). If `α∈Λ`, `α` is in the disc of only one `z`; the other terms vanish because `F_{z'}(α)=0`, and `f(α)=1·e^{Dp(z)}ω(α)e^{-Dp(z)}=ω(α)` (`tsum_eq_single`).
+
+## Implementation notes
+* `lemma4_3`: the exponent is fixed at the start, `B=nB₁D₀+1`, and the induction on `m` (`exists_of_lt`) is made with this `B`, instead of the recursion for `B_{m+1}`.
+* `norm_newtonPoly_le` assumes the bounds of the divided differences and of the products for all the tuples of different points of the disc, not only for the initial segments of one tuple.

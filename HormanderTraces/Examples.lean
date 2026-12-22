@@ -16,18 +16,6 @@ Korenblum algebra in the disc, and two counterexamples: to Lemma 4.3 as it is pr
 theorem in the disc for the recursive reading of the hyperbolic divided differences.
 
 See `blueprint/M11_Examples.md`.
-
-## Implementation notes
-
-* Sparse sequences. No real powers are used: with `m = ⌈B⌉` the exponent is `N = m + 1`. The lower
-  bound of the Blaschke product sums the two sides separately: the quotients `s_k / s_j`, `j < k`,
-  by induction on `k`, and the `s_j`, `j > k`, by telescoping `7 s_j ≤ s_{j-1} - s_j`
-  (with `s_k = 1 - x_k`). Both sums are at most `1/7`, as with the geometric series of the
-  blueprint.
-* Counterexample for `recHypDiff`. No limit is taken: any `k ≥ 3B + 2A` contradicts the bound.
-  The formula of the second difference does not need `1 - ā b ≠ 0` or `1 - b̄ c ≠ 0`.
-* NOTEBOOK: Lemma 4.3 as printed, with `A` independent of `D`, is false
-  (`lemma4_3_printed_false`).
 -/
 
 open Metric Set Filter Topology

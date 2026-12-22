@@ -30,3 +30,7 @@ Permute `k` and the last index: by `divDiff_comp_perm` we may assume that `k` is
 **`lemma2_4`**: the four implications; write `n=m+1`. Complete Lean proofs of `lemma2_4` and `corollary2_5` from the other statements are in `/data/lean/papers-lean/MR2724622/scratch/rv2_iface.lean`.
 
 **`corollary2_5`** (proof of the paper): `X^0=A_p(Λ)=R_Λ(A_p)⊆X^1` by Proposition 2.1, so `X^0=X^1`, and Lemma 2.4 with `n=1` gives `Λ=L₀` weakly separated.
+
+## Implementation notes
+The proof of (c) ⇒ (b) is divided in private lemmas: step 1 is `exists_bad_notMem`, step 2 `exists_bad_seq`, step 3 `exists_min_prod` and `exists_nearest`, steps 4 and 5 `extend_mem_diffSpace`, step 6 `extend_notMem_diffSpace` with `exists_divDiff_of_eq_zero`.
+In step 1 the decreasing sequence `P_l` is not used: each of the finitely many points of `Λ∩Q` is isolated in `Λ`, so it is not a bad point for `l` large, and the negation of (b) for such an `l` gives a bad point outside `Q`.

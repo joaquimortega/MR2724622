@@ -17,3 +17,7 @@ By Montel's theorem (`TauCeti.montel`) a subsequence converges to `f` holomorphi
 **`recHypDiff_counterexample`.** Let `s_k=16^{-(k+1)}`, `a_k=1-s_k`, `η_k=16^{-(k+1)²}`, `c_k=a_k+s_kη_k`, `b=i/2`, `Λ={b}∪{a_k}∪{c_k}`. `{a_k}` and `{c_k}` are sparse: `(15/16)s_k ≤ 1-c_k ≤ s_k`, so `1-c_{k+1} ≤ (1/15)(1-c_k)`. `{b}` is interpolating (constant functions).
 `Λ` is discrete in `𝔻`: each compact subset of `𝔻` is in some `|z| ≤ R<1`, with finitely many points. The function `z` is bounded. For `x≠y`, `δ¹(x,y)=1-x̄y`; so for `a=a_k`, `c=c_k` (real)
 `δ²(a,b,c)=[(1-b̄c)-(1-ab)](1-ac)/(c-a) = (i(a+c)/2)(1-ac)/(c-a)`, whose modulus is `≥ (15/16)s_k/(s_kη_k) = (15/16)16^{(k+1)²}`. If the differences of order 2 were bounded, this would be `≤ Ae^{B(φ(a)+φ(b)+φ(c))} = A(s_k·½·(1-c_k))^{-B} ≤ A(3·16^{2(k+1)})^B`, false for large `k`.
+
+## Implementation notes
+* Sparse sequences: with `m=⌈B⌉` the exponent is `N=m+1`, so there are no real powers. In the lower bound of the product the quotients `s_k/s_j`, `j<k`, are summed by induction on `k`, and the `s_j`, `j>k`, by telescoping; both sums are at most `1/7`.
+* `recHypDiff_counterexample`: there is no limit; any `k ≥ 3B+2A` contradicts the bound. The formula of the second difference does not need that the denominators `1-āb`, `1-b̄c` are different from `0`.
