@@ -22,7 +22,8 @@ See `blueprint/M11_Examples.md`.
 * Sparse sequences. No real powers are used: with `m = ⌈B⌉` the exponent is `N = m + 1`. The lower
   bound of the Blaschke product sums the two sides separately: the quotients `s_k / s_j`, `j < k`,
   by induction on `k`, and the `s_j`, `j > k`, by telescoping `7 s_j ≤ s_{j-1} - s_j`
-  (with `s_k = 1 - x_k`). Both sums are at most `1/7`, as with the geometric series of the blueprint.
+  (with `s_k = 1 - x_k`). Both sums are at most `1/7`, as with the geometric series of the
+  blueprint.
 * Counterexample for `recHypDiff`. No limit is taken: any `k ≥ 3B + 2A` contradicts the bound.
   The formula of the second difference does not need `1 - ā b ≠ 0` or `1 - b̄ c ≠ 0`.
 -/
@@ -104,8 +105,7 @@ theorem isDiscWeight_korenblumWeight : IsDiscWeight korenblumWeight := by
     ⟨1, Real.log 6, one_pos, Real.log_pos (by norm_num), fun z hz ζ hζ h ↦ ?_⟩⟩
   rw [mem_ball_zero_iff] at hz hζ
   have h' : TauCeti.pseudoHyperbolicExpr ζ z ≤ 1 / 2 := by
-    rw [TauCeti.pseudoHyperbolicExpr_comm]
-    rw [← norm_discQuotient]
+    rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_def]
     exact h
   have h2 := AnalysisToolkit.one_sub_norm_sq_le_mul_of_pseudoHyperbolicExpr_le hz hζ
     (by norm_num : (1 / 2 : ℝ) < 1) h'
