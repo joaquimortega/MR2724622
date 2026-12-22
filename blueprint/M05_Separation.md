@@ -1,0 +1,32 @@
+# M05 Separation (Lemma 2.4, Corollary 2.5)
+Constants `LC(c,κ,D,E)`.
+
+**(a) ⇒ (b), `hasFewNeighbours_of_iUnion`.** There are common `ε₀,C₀>0` with `|x-y| ≥ ε₀e^{-C₀p(x)}` for different `x,y` in the same `Lᵢ` (minimum and maximum over `Fin n`; `n=0` is trivial). Let `ε=min(ε₀e^{-C₀E}/2,c)`, `C=max(C₀D,κ)`.
+If `x≠y` in `Lᵢ∩D(z,εe^{-Cp(z)})`, then `p(x) ≤ Dp(z)+E` and `|x-y| < 2εe^{-Cp(z)} ≤ ε₀e^{-C₀(Dp(z)+E)} ≤ ε₀e^{-C₀p(x)}`, impossible. So each `Lᵢ` has at most one point in the disc, and `Λ` at most `n`.
+
+**(b) ⇒ (a), `HasFewNeighbours.exists_iUnion`.** Induction on `n`, for all `Λ⊆Ω`. We may take `ε≤c` and `C≥κ` (smaller discs). `n=0`: `Λ=∅`. For `n+1`: `ε'=εe^{-CE}/2`, `C'=CD`. By Zorn's lemma (`zorn_subset`) there is a maximal `Λ₁⊆Λ` such that
+the discs `D(λ,ε'e^{-C'p(λ)})`, `λ∈Λ₁`, are pairwise disjoint; `Λ₁` is weakly separated. Let `α∈Λ∖Λ₁`. By maximality there is `λ∈Λ₁` with `|λ-α| < ε'e^{-C'p(λ)}+ε'e^{-C'p(α)}`. Then `|λ-α| < εe^{-Cp(α)}`:
+if `p(α) ≤ p(λ)` the sum is at most `2ε'e^{-C'p(α)} ≤ εe^{-Cp(α)}`; if `p(λ) ≤ p(α)` it is at most `2ε'e^{-C'p(λ)} = εe^{-C(Dp(λ)+E)} ≤ c e^{-κp(λ)}`, so `p(α) ≤ Dp(λ)+E` and it is at most `εe^{-Cp(α)}`.
+So `D(α,εe^{-Cp(α)})` has at most `n` points of `Λ∖Λ₁`, and the induction hypothesis applies to `Λ∖Λ₁` with the same `ε, C`.
+
+**(b) ⇒ (c), `HasFewNeighbours.diffSpace_eq`** (at most `n+1` points, `X^n=X^{n+1}`). `⊇` is Remark 1.3. Let `|Δ^nω| ≤ Ae^{B∑p}` and `v` injective with `n+2` nodes in `Λ`. Not all of them are in `D(v₀,εe^{-Cp(v₀)})`; let `v_k` be outside, `k≠0`.
+Permute `k` and the last index: by `divDiff_comp_perm` we may assume that `k` is the last one. Then `|Δ^{n+1}ω(v)| ≤ 2Ae^{B∑p}ε⁻¹e^{Cp(v₀)}`.
+
+**(c) ⇒ (b), `hasFewNeighbours_of_diffSpace_eq`.** Suppose that (b) fails for `n+1`; we find `ω∈X^n∖X^{n+1}`.
+*(The paper takes a fixed `C`, constructs `ω`, and at the end chooses `C` depending on `B`. This does not show `ω∉X^{n+1}`, where `B` is arbitrary for one `ω`. We use radii with `C=l→∞`.)*
+
+1. *Bad points.* Let `P_l` be the set of `z∈Λ` such that `D(z,(l+1)⁻¹e^{-lp(z)})` has more than `n+1` points of `Λ`. `P_l≠∅` and `P_{l+1}⊆P_l`. **Claim**: for each compact `Q⊆Ω` and each `m`, `P_m⊄Q`. If `P_m⊆Q`, the sets `P_l`, `l≥m`, are nonempty subsets
+   of the finite set `Λ∩Q` and decrease, so they have a common point `z`; for all `l` there is another point of `Λ` at distance `<1/(l+1)`, so `z` is an accumulation point of `Λ`.
+2. *Selection.* Let `s(z)=c e^{-κp(z)}`, `t(z)=c e^{-κE}e^{-κDp(z)} ≤ s(z)`, and `m₀ ≥ max(κD, c⁻¹e^{κE})`. There are points `α_k` and integers `l_k ≥ m₀`, strictly increasing, with `α_k∈P_{l_k}` and `α_k∉closedBall(α_j,s(α_j))` for `j<k`: the finite union of these closed
+   discs is compact in `Ω`; use `exists_seq_of_forall_finset_exists` in `ℕ×ℂ`. Then `|α_j-α_k| > t(α_k)` for `j≠k`: clear if `j>k`; if `j<k` and `|α_j-α_k| ≤ t(α_k)`, then `p(α_j) ≤ Dp(α_k)+E`, so `s(α_j) ≥ t(α_k) ≥ |α_j-α_k|`, impossible.
+   Let `ρ_k=(l_k+1)⁻¹e^{-l_kp(α_k)}`; by the choice of `m₀`, `ρ_k ≤ t(α_k)`. So the points of `Λ` in `D(α_k,ρ_k)`, except `α_k`, are not in `𝓛={α_j}`. They are a finite set `F_k` with at least `n+1` points.
+3. *Nearest points* (private lemma). Let `F⊆Λ∖{α}` be the finite set of the points of `Λ∖{α}` in `D(α,ρ)`, with `|F| ≥ n`. There is `S⊆F` with `|S|=n` such that `∏_{μ∈S}|α-μ| ≤ ∏_{μ∈T}|α-μ|` for every `T⊆Λ∖{α}` with `n` points. Proof: take `S` with the minimal
+   product among the subsets of `F` with `n` points. Given `T`, `|T∖F| ≤ |F∖T|`; let `U⊆F∖T` with `|U|=|T∖F|` and `T'=(T∩F)∪U`. The factors of `U` are `<ρ` and those of `T∖F` are `≥ρ`, so `∏_S ≤ ∏_{T'} ≤ ∏_T`.
+4. *The sequence.* `S_k⊆F_k` as in 3, `μ_k∈F_k∖S_k`; `ω(α_k)=∏_{μ∈S_k}(α_k-μ)` and `ω=0` outside `𝓛`.
+5. *`ω∈X^n`*: by Lagrange's formula `|Δ^nω(v)| ≤ ∑ᵢ|ω(vᵢ)|/∏_{j≠i}|vᵢ-vⱼ| ≤ n+1`, because if `vᵢ=α_k` the other nodes are `n` points of `Λ∖{α_k}`. (No need to separate the cases of the paper, "distant points" and "at most one point in `𝓛`".)
+6. *`ω∉X^{n+1}`*: with the nodes `S_k∪{μ_k}∪{α_k}`, where `ω` is `0` except at `α_k`, `|Δ^{n+1}ω| = |ω(α_k)|/(|α_k-μ_k|∏_{S_k}|α_k-μ|) = 1/|α_k-μ_k| > (l_k+1)e^{l_kp(α_k)}`. If it is `≤ Ae^{B∑p}`, as `p(μ) ≤ Dp(α_k)+E` for `μ∈F_k`,
+   `l_k+1 ≤ Ae^{B(n+1)E}e^{(B((n+1)D+1)-l_k)p(α_k)} ≤ Ae^{B(n+1)E}` when `l_k ≥ B((n+1)D+1)`; false for large `k`.
+
+**`lemma2_4`**: the four implications; write `n=m+1`.
+
+**`corollary2_5`** (proof of the paper): `X^0=A_p(Λ)=R_Λ(A_p)⊆X^1` by Proposition 2.1, so `X^0=X^1`, and Lemma 2.4 with `n=1` gives `Λ=L₀` weakly separated.
