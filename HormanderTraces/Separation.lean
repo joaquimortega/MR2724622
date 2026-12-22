@@ -62,7 +62,9 @@ theorem lemma2_4 (hp : IsHormanderWeight Ω p) (hΛ : IsDiscreteIn Λ Ω) (hn : 
       diffSpace divDiff p Λ (n - 1) = diffSpace divDiff p Λ n] := by
   sorry
 
-/-- **Corollary 2.5**: an interpolating sequence is weakly separated. -/
+/-- **Corollary 2.5**: an interpolating sequence is weakly separated. This is the proof of the
+paper; `IsInterpolating.isWeaklySeparated` is the other one, from Lemma 4.1 (i), and it does not
+assume that `Λ` is discrete. -/
 theorem corollary2_5 (hp : IsHormanderWeight Ω p) (hΛ : IsDiscreteIn Λ Ω)
     (h : IsInterpolating Ω p Λ) : IsWeaklySeparated p Λ := by
   sorry

@@ -7,6 +7,7 @@ module
 
 public import HormanderTraces.Necessity
 public import HormanderTraces.Sufficiency
+public import AnalysisToolkit.Disc.PseudoHyperbolic
 
 /-!
 # The Main Theorem
@@ -46,6 +47,16 @@ theorem theorem1_4 (hp : IsWeight p) (hΛ : IsDiscreteIn Λ univ) (hn : 1 ≤ n)
 theorem hypDiff_succ (ω : ℂ → ℂ) (n : ℕ) (v : Fin (n + 2) → ℂ) :
     hypDiff ω (n + 1) v =
       divDiff ω (n + 1) v * (1 - conj (v 0) * v (Fin.last (n + 1))) := by
+  sorry
+
+/-- The modulus of `discQuotient a z` is the pseudo-hyperbolic distance of Tau Ceti. -/
+theorem norm_discQuotient (a z : ℂ) : ‖discQuotient a z‖ = TauCeti.pseudoHyperbolicExpr z a := by
+  sorry
+
+/-- In the disc, the weak separation can be stated with pseudo-hyperbolic discs, as in Section 5. -/
+theorem isWeaklySeparated_disc_iff (hφ : IsDiscWeight φ) (hΛ : Λ ⊆ ball 0 1) :
+    IsWeaklySeparated φ Λ ↔ ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ Λ.PairwiseDisjoint fun a ↦
+      {z ∈ ball (0 : ℂ) 1 | ‖discQuotient a z‖ < ε * Real.exp (-C * φ a)} := by
   sorry
 
 /-- In the disc, the hyperbolic and the Euclidean divided differences define the same spaces. -/

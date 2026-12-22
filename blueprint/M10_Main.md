@@ -3,7 +3,12 @@
 
 **`hypDiff_succ`**: `x/(y/q)=xq/y` holds also when `y` or `q` is `0`.
 
+**`norm_discQuotient`**: `TauCeti.pseudoHyperbolicExpr_def`. **`isWeaklySeparated_disc_iff`**: `|z-a|/2 ≤ ρ(z,a)`, and `ρ(z,a) ≤ |z-a|/(1-|a|) ≤ e^{φ(a)/K}|z-a|` by (wd1). `⇒`: use `exists_le_norm_sub` and the argument of `disc_separation`. `⇐`: if `|a-b|<εe^{-Cφ(a)}`, `a≠b`, then
+`ρ(b,a) < εe^{-(C-1/K)φ(a)}`; so with `C'=C+1/K` a pair with `|a-b|<εe^{-C'φ(a)}` would have `b` in both pseudo-hyperbolic discs. Conclude with `isWeaklySeparated_of_le_norm_sub`.
+
 **`diffSpace_hypDiff`.** Order `0`: equal by definition. Order `n+1`: `1-|v₀| ≤ |1-v̄₀v_{n+1}| ≤ 2`, and `1-|v₀| ≥ e^{-φ(v₀)/K}` by (wd1). So `|δ| ≤ 2|Δ|` and `|Δ| ≤ e^{φ(v₀)/K}|δ|`.
+
+Lean proofs of `mainTheorem`, `hypDiff_succ`, `theorem5_disc` from the other statements: `/data/lean/papers-lean/MR2724622/scratch/rv3_check.lean`.
 
 **`theorem5_disc`**: `mainTheorem` for `Ω=ball 0 1` and `diffSpace_hypDiff`.
 

@@ -11,8 +11,8 @@ public import HormanderTraces.Main
 # Examples of weights and of interpolating sequences
 
 The weights `|Im z| + log(1 + |z|)` and `|z|` in the plane, the weight `log(1 / (1 - |z|))` of the
-Korenblum algebra in the disc, and the counterexample to the theorem in the disc for the recursive
-reading of the hyperbolic divided differences.
+Korenblum algebra in the disc, and two counterexamples: to Lemma 4.3 as it is printed, and to the
+theorem in the disc for the recursive reading of the hyperbolic divided differences.
 
 See `blueprint/M11_Examples.md`.
 -/
@@ -46,6 +46,19 @@ Korenblum algebra. -/
 theorem isInterpolating_korenblum_of_sparse {x : ℕ → ℝ} (h0 : ∀ k, 0 < x k) (h1 : ∀ k, x k < 1)
     (h : ∀ k, 1 - x (k + 1) ≤ (1 - x k) / 8) :
     IsInterpolating (ball 0 1) korenblumWeight (range fun k ↦ (x k : ℂ)) := by
+  sorry
+
+/-- **Lemma 4.3 is false as printed**, with a constant `A` that does not depend on `D`. In the
+example `p(z) = |z|`, the sequences are `{1/16}` and `{0}`, both are in the disc `D(1/16, 1/8)`, and
+`p(0) = 0`. -/
+theorem lemma4_3_printed_false :
+    ∃ (p : ℂ → ℝ) (L : Fin 2 → Set ℂ) (S : Set ℂ) (r : ℂ → ℝ) (a B₀ c κ D₀ E₀ : ℝ),
+      IsWeight p ∧ LocalControl univ p c κ D₀ E₀ ∧ (∀ i, IsInterpolating univ p (L i)) ∧
+      IsSeparatedCover p L S r a B₀ c κ ∧
+      ¬ ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ D : ℝ, 0 < D → ∃ D' : ℝ, 0 < D' ∧ ∀ z ∈ S,
+        ∃ G ∈ hormanderAlgebra univ p,
+          (∀ x ∈ (⋃ i, L i) ∩ ball z (r z), G x = Real.exp (D * p z)) ∧
+          ∀ w, ‖G w‖ ≤ A * Real.exp (B * p z) * Real.exp (D' * p w) := by
   sorry
 
 /-- With the recursive reading of the hyperbolic divided differences (`recHypDiff`) the theorem of

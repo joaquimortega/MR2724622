@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HormanderTraces.Separation
+public import HormanderTraces.Spaces
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
@@ -38,7 +38,7 @@ theorem IsInterpolating.exists_const (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆
 
 /-- **Lemma 4.1 (i)**: uniform interpolation. -/
 theorem lemma4_1_i (hp : IsHormanderWeight Ω p) (hΓ : Γ ⊆ Ω) (h : IsInterpolating Ω p Γ)
-    {A B : ℝ} (hA : 0 < A) (hB : 0 < B) :
+    {A : ℝ} (hA : 0 < A) (B : ℝ) :
     ∃ A' B' : ℝ, 0 < A' ∧ 0 < B' ∧ ∀ ω : ℂ → ℂ,
       (∀ z ∈ Γ, ‖ω z‖ * Real.exp (-B * p z) ≤ A) →
       ∃ f ∈ hormanderAlgebra Ω p, (∀ z ∈ Ω, ‖f z‖ * Real.exp (-B' * p z) ≤ A') ∧

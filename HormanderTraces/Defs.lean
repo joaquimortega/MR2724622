@@ -56,8 +56,9 @@ structure IsDiscWeight (φ : ℂ → ℝ) : Prop where
 
 /-- A weight on an open set `Ω ⊆ ℂ` in the sense of Hörmander: `p ≥ 0`, `log(1 + |z|²) = O(1 + p)`,
 and there are constants such that `|w - z| ≤ e^{-(K₁ p(z) + K₂)}`, `z ∈ Ω`, implies `w ∈ Ω` and
-`p(w) ≤ K₃ p(z) + K₄`. The weights of the paper in the plane and in the disc are of this kind
-(`IsWeight.isHormanderWeight`, `IsDiscWeight.isHormanderWeight`). -/
+`p(w) ≤ K₃ p(z) + K₄`. As in the paper, `p` is not assumed subharmonic. The weights of the paper in
+the plane and in the disc are of this kind (`IsWeight.isHormanderWeight`,
+`IsDiscWeight.isHormanderWeight`). -/
 structure IsHormanderWeight (Ω : Set ℂ) (p : ℂ → ℝ) : Prop where
   isOpen : IsOpen Ω
   nonneg : ∀ z ∈ Ω, 0 ≤ p z
@@ -107,9 +108,9 @@ def hypDiff (ω : ℂ → ℂ) : (n : ℕ) → (Fin (n + 1) → ℂ) → ℂ
   | n + 1, v => (divDiff ω n (fun i ↦ v i.succ) - divDiff ω n (fun i ↦ v i.castSucc)) /
       discQuotient (v 0) (v (Fin.last (n + 1)))
 
-/-- The other possible reading of the hyperbolic divided differences of Section 5, with the
-differences `δ^{n-1}` instead of `Δ^{n-1}` in the numerator. With them the theorem fails
-(`recHypDiff_counterexample`). -/
+/-- The recursive reading of the formula of Section 5: the same nodes, with the differences
+`δ^{n-1}` instead of `Δ^{n-1}` in the numerator. It is not the definition of the paper, and with it
+the theorem fails (`recHypDiff_counterexample`). -/
 def recHypDiff (ω : ℂ → ℂ) : (n : ℕ) → (Fin (n + 1) → ℂ) → ℂ
   | 0, v => ω (v 0)
   | n + 1, v => (recHypDiff ω n (fun i ↦ v i.succ) - recHypDiff ω n (fun i ↦ v i.castSucc)) /
@@ -126,8 +127,9 @@ def diffSpace (δ : (ℂ → ℂ) → (n : ℕ) → (Fin (n + 1) → ℂ) → �
 
 /-! ### Weakly separated sequences -/
 
-/-- `Λ` is weakly separated (Definition 2.2): for some `ε, C > 0` the discs
-`D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, are pairwise disjoint. -/
+/-- `Λ` is weakly separated (Definition 2.2): for some `ε, C > 0` the discs `D(λ, ε e^{-C p(λ)})`,
+`λ ∈ Λ`, are pairwise disjoint. In the disc this is the same as the separation with
+pseudo-hyperbolic discs (`isWeaklySeparated_disc_iff`). -/
 def IsWeaklySeparated (p : ℂ → ℝ) (Λ : Set ℂ) : Prop :=
   ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ Λ.PairwiseDisjoint fun z ↦ ball z (ε * Real.exp (-C * p z))
 

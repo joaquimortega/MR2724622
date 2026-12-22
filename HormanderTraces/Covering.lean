@@ -44,8 +44,8 @@ theorem exists_isSeparatedCover (hp : IsHormanderWeight Ω p) (hL : ∀ i, L i �
     ∃ (S : Set ℂ) (r : ℂ → ℝ) (a B : ℝ), IsSeparatedCover p L S r a B c κ := by
   sorry
 
-/-- The centre of a disc of the covering is a point of the sequence in this disc, and the points of
-different discs are at distance at least `a e^{-B p(λ)}`. -/
+/-- Points of different discs of the covering are at distance at least `a e^{-B p(z)}`, where `z` is
+the centre of the first disc. -/
 theorem IsSeparatedCover.le_norm_sub {S : Set ℂ} {r : ℂ → ℝ} {a B c κ : ℝ}
     (h : IsSeparatedCover p L S r a B c κ) {z w x y : ℂ} (hz : z ∈ S) (hw : w ∈ S) (hzw : z ≠ w)
     (hx : x ∈ ball z (r z)) (hy : y ∈ ball w (r w)) :

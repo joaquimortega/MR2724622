@@ -11,6 +11,8 @@ then `|w|<1`, and `|1-z̄w| ≥ 1-|z| `, so `ρ(w,z) ≤ 1/2` and (wd2) applies 
 
 **`exists_one_add_norm_le`.** `(1+t)² ≤ 2(1+t²)`, so `1+|z| ≤ 2 e^{M'(1+p(z))/2}` with `M'=max(M,0)`. Take `A=2e^{M'/2}`, `B=M'/2+1`.
 
-**`exists_le_of_isCompact`.** Each `z∈K` has the neighbourhood `ball z (c e^{-κp(z)})`, where `p ≤ Dp(z)+E`. Use `IsCompact.induction_on` or a finite subcover.
+**`exists_le_of_isCompact`.** Each `z∈K` has the neighbourhood `ball z (c e^{-κp(z)})`, where `p ≤ Dp(z)+E`. Use `IsCompact.induction_on` (neighbourhoods in `𝓝[K] z`: `mem_nhdsWithin_of_mem_nhds`) or a finite subcover.
+
+Complete Lean proofs of the two `isHormanderWeight` are in `/data/lean/papers-lean/MR2724622/scratch/rv1_check.lean` (`rv1_plane`, `rv1_disc`).
 
 **`IsDiscreteIn.finite_inter`.** If `Λ∩K` is infinite, it has an accumulation point in `K` (`Set.Infinite.exists_accPt_of_subset_isCompact`), and `AccPt.mono`. **`mono`**: `AccPt.mono`.

@@ -45,6 +45,13 @@ theorem IsWeaklySeparated.exists_le_norm_sub (h : IsWeaklySeparated p Λ) :
     ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ ∀ z ∈ Λ, ∀ w ∈ Λ, z ≠ w → ε * Real.exp (-C * p z) ≤ ‖z - w‖ := by
   sorry
 
+/-- Finitely many weakly separated sequences have common constants. -/
+theorem exists_common_le_norm_sub {n : ℕ} {L : Fin n → Set ℂ} (h0 : ∀ i, ∀ z ∈ L i, 0 ≤ p z)
+    (hs : ∀ i, IsWeaklySeparated p (L i)) :
+    ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ ∀ i, ∀ z ∈ L i, ∀ w ∈ L i, z ≠ w →
+      ε * Real.exp (-C * p z) ≤ ‖z - w‖ := by
+  sorry
+
 /-- Conversely, such a lower bound gives the weak separation. -/
 theorem isWeaklySeparated_of_le_norm_sub {ε C : ℝ} (hε : 0 < ε) (hC : 0 < C)
     (h : ∀ z ∈ Λ, ∀ w ∈ Λ, z ≠ w → ε * Real.exp (-C * p z) ≤ ‖z - w‖) :

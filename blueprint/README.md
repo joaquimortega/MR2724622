@@ -11,7 +11,7 @@ the documents `Mxx_*.md` contain the proofs, in the detail needed to formalize t
 | M04 | `Spaces` | Remarks 1.3 and 2.3 | M03 |
 | M05 | `Separation` | Lemma 2.4, Corollary 2.5 | M04 |
 | M06 | `Covering` | Lemma 2.6 | M04 |
-| M07 | `Interpolation` | Lemma 4.1 (quoted from Berenstein-Gay) | M05, Tau Ceti Montel |
+| M07 | `Interpolation` | Lemma 4.1 (quoted from Berenstein-Gay) | M04, Tau Ceti Montel |
 | M08 | `Necessity` | Section 3 | M05, M06 |
 | M09 | `Sufficiency` | Section 4 | M06, M07 |
 | M10 | `Main` | Theorem 1.4, Section 5 | M08, M09 |

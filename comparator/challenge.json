@@ -1,0 +1,10 @@
+{"root": "HormanderTraces", "challenge": "HormanderTracesChallenge", "solution": "HormanderTracesSolution",
+ "theorems": ["HormanderTraces.theorem1_4", "HormanderTraces.theorem5_disc", "HormanderTraces.mainTheorem",
+  "HormanderTraces.IsWeight.isHormanderWeight", "HormanderTraces.IsDiscWeight.isHormanderWeight",
+  "HormanderTraces.polynomial_mem_hormanderAlgebra", "HormanderTraces.deriv_mem_hormanderAlgebra",
+  "HormanderTraces.remark1_3", "HormanderTraces.diffSpace_zero", "HormanderTraces.proposition2_1", "HormanderTraces.remark2_3",
+  "HormanderTraces.lemma2_4", "HormanderTraces.corollary2_5", "HormanderTraces.lemma2_6",
+  "HormanderTraces.lemma4_1_i", "HormanderTraces.lemma4_1_ii", "HormanderTraces.lemma4_2", "HormanderTraces.lemma4_3",
+  "HormanderTraces.lemma4_3_printed_false", "HormanderTraces.disc_separation",
+  "HormanderTraces.isWeight_abs_im_add_log", "HormanderTraces.isDiscWeight_korenblumWeight",
+  "HormanderTraces.recHypDiff_counterexample"]}
