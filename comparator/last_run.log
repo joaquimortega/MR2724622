@@ -1,0 +1,34 @@
+Resolving dependencies
+Building HormanderTracesChallenge
+⚠ [18399/18401] Replayed HormanderTracesChallenge
+warning: HormanderTracesChallenge.lean:248:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:252:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:278:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:283:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:288:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:314:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:319:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:324:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:352:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:361:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:389:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:421:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:430:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:458:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:469:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:503:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:511:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:519:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:527:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:555:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:580:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:586:8: declaration uses `sorry`
+warning: HormanderTracesChallenge.lean:600:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HormanderTraces.theorem1_4, HormanderTraces.theorem5_disc, HormanderTraces.mainTheorem, HormanderTraces.IsWeight.isHormanderWeight, HormanderTraces.IsDiscWeight.isHormanderWeight, HormanderTraces.polynomial_mem_hormanderAlgebra, HormanderTraces.deriv_mem_hormanderAlgebra, HormanderTraces.remark1_3, HormanderTraces.diffSpace_zero, HormanderTraces.proposition2_1, HormanderTraces.remark2_3, HormanderTraces.lemma2_4, HormanderTraces.corollary2_5, HormanderTraces.lemma2_6, HormanderTraces.lemma4_1_i, HormanderTraces.lemma4_1_ii, HormanderTraces.lemma4_2, HormanderTraces.lemma4_3, HormanderTraces.lemma4_3_printed_false, HormanderTraces.disc_separation, HormanderTraces.isWeight_abs_im_add_log, HormanderTraces.isDiscWeight_korenblumWeight, HormanderTraces.recHypDiff_counterexample, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HormanderTracesChallenge
+Building HormanderTracesSolution
+Build completed successfully (18744 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, HormanderTraces.theorem1_4, HormanderTraces.theorem5_disc, HormanderTraces.mainTheorem, HormanderTraces.IsWeight.isHormanderWeight, HormanderTraces.IsDiscWeight.isHormanderWeight, HormanderTraces.polynomial_mem_hormanderAlgebra, HormanderTraces.deriv_mem_hormanderAlgebra, HormanderTraces.remark1_3, HormanderTraces.diffSpace_zero, HormanderTraces.proposition2_1, HormanderTraces.remark2_3, HormanderTraces.lemma2_4, HormanderTraces.corollary2_5, HormanderTraces.lemma2_6, HormanderTraces.lemma4_1_i, HormanderTraces.lemma4_1_ii, HormanderTraces.lemma4_2, HormanderTraces.lemma4_3, HormanderTraces.lemma4_3_printed_false, HormanderTraces.disc_separation, HormanderTraces.isWeight_abs_im_add_log, HormanderTraces.isDiscWeight_korenblumWeight, HormanderTraces.recHypDiff_counterexample, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from HormanderTracesSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
