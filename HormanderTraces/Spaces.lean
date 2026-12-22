@@ -11,7 +11,14 @@ public import HormanderTraces.Algebra
 # The spaces `X^n_p(Λ)`
 
 Remark 1.3 (the inclusions between the spaces) and Remark 2.3 (they coincide if `Λ` is weakly
-separated).
+separated) of X. Massaneda, J. Ortega-Cerdà and M. Ounaïes, *Traces of Hörmander algebras on
+discrete sequences* (2009).
+
+For Remark 1.3, given different nodes `v₀, …, vₙ` one takes `n + 1` further points `μ₀, …, μₙ` of a
+fixed finite subset of `Λ` and passes from `Δⁿω(μ)` to `Δⁿω(v)` in `n + 1` steps along the sequence
+`(μ₀, …, μₙ, v₀, …, vₙ)`, each step being a difference of order `n + 1` times the distance of two
+points. If `Λ` is finite there is nothing to estimate. Remark 2.3 is an induction on the order, the
+weak separation bounding the denominator of the recursion from below.
 
 See `blueprint/M04_Spaces.md`.
 -/
@@ -32,10 +39,101 @@ theorem diffSpace_zero (p : ℂ → ℝ) (Λ : Set ℂ) :
   constructor
   · rintro ⟨A, B, hA, hB, h⟩
     refine ⟨A, B, hA, hB, fun z hz ↦ ?_⟩
-    simpa [divDiff] using h (fun _ ↦ z) (fun i j _ ↦ Fin.ext (by omega)) fun _ ↦ hz
+    simpa [divDiff] using h (fun _ ↦ z) (fun i j _ ↦ Subsingleton.elim (α := Fin 1) i j) fun _ ↦ hz
   · rintro ⟨A, B, hA, hB, h⟩
     refine ⟨A, B, hA, hB, fun v _ hv ↦ ?_⟩
     simpa [divDiff] using h _ (hv 0)
+
+/-- The sum of a nonnegative function over an injective family in `t` is at most its sum
+over `t`. -/
+private lemma sum_comp_le_sum {ι α : Type*} [Fintype ι] {g : ι → α} (hg : Function.Injective g)
+    {t : Finset α} (hgt : ∀ i, g i ∈ t) {f : α → ℝ} (hf : ∀ a ∈ t, 0 ≤ f a) :
+    ∑ i, f (g i) ≤ ∑ a ∈ t, f a := by
+  refine (Finset.sum_map Finset.univ ⟨g, hg⟩ f).symm.trans_le ?_
+  refine Finset.sum_le_sum_of_subset_of_nonneg (fun a ha ↦ ?_) fun a ha _ ↦ hf a ha
+  obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 ha
+  exact hgt i
+
+/-- `|z - w| ≤ (1 + |w|) (1 + |z|)`. -/
+private lemma norm_sub_le_one_add_mul_one_add (z w : ℂ) : ‖z - w‖ ≤ (1 + ‖w‖) * (1 + ‖z‖) :=
+  (norm_sub_le z w).trans (by nlinarith [norm_nonneg z, norm_nonneg w])
+
+/-- On a finite set there are finitely many tuples of nodes, so that every sequence belongs to
+every `X^n_p(Λ)`. -/
+private lemma mem_diffSpace_of_finite (hfin : Λ.Finite) (hp0 : ∀ z ∈ Λ, 0 ≤ p z) (ω : ℂ → ℂ)
+    (n : ℕ) : ω ∈ diffSpace divDiff p Λ n := by
+  have hS : {v : Fin (n + 1) → ℂ | ∀ i, v i ∈ Λ}.Finite := Set.Finite.pi' fun _ ↦ hfin
+  refine ⟨∑ v ∈ hS.toFinset, ‖divDiff ω n v‖ + 1, 1, by positivity, one_pos,
+    fun v _ hv ↦ ?_⟩
+  have h1 : ‖divDiff ω n v‖ ≤ ∑ w ∈ hS.toFinset, ‖divDiff ω n w‖ :=
+    Finset.single_le_sum (f := fun w ↦ ‖divDiff ω n w‖) (fun _ _ ↦ norm_nonneg _)
+      (hS.mem_toFinset.2 hv)
+  have h2 : 1 ≤ Real.exp (1 * ∑ i, p (v i)) :=
+    Real.one_le_exp (by rw [one_mul]; exact Finset.sum_nonneg fun i _ ↦ hp0 _ (hv i))
+  exact (h1.trans (le_add_of_nonneg_right zero_le_one)).trans
+    (le_mul_of_one_le_right (by positivity) h2)
+
+/-- A set with `2(n + 1)` points contains `n + 1` different points which are not among `n + 1`
+given nodes. -/
+private lemma exists_injective_ne {n : ℕ} {F : Finset ℂ} (hF : (n + 1) + (n + 1) ≤ F.card)
+    (v : Fin (n + 1) → ℂ) :
+    ∃ μ : Fin (n + 1) → ℂ, Function.Injective μ ∧ (∀ i, μ i ∈ F) ∧ ∀ i j, μ i ≠ v j := by
+  have hcard : n + 1 ≤ (F \ Finset.univ.image v).card := by
+    have h1 := Finset.le_card_sdiff (Finset.univ.image v) F
+    have h2 : (Finset.univ.image v).card ≤ n + 1 :=
+      Finset.card_image_le.trans_eq (Finset.card_fin _)
+    omega
+  obtain ⟨G, hG, hGc⟩ := Finset.exists_subset_card_eq hcard
+  set e := (G.equivFinOfCardEq hGc).symm
+  have hμ : ∀ i, (e i : ℂ) ∈ F ∧ (e i : ℂ) ∉ Finset.univ.image v := fun i ↦
+    Finset.mem_sdiff.1 (hG (e i).property)
+  exact ⟨fun i ↦ e i, Subtype.val_injective.comp e.injective, fun i ↦ (hμ i).1,
+    fun i j hij ↦ (hμ i).2 (Finset.mem_image.2 ⟨j, Finset.mem_univ _, hij.symm⟩)⟩
+
+/-- The telescopic estimate of Remark 1.3. Along a sequence `u₀, …, u₂ₙ₊₁` of different points of
+`Λ`, the difference of the `n`-th divided differences at the last and at the first `n + 1` points
+is a sum of `n + 1` terms `Δⁿ⁺¹ω(uₛ, …, uₛ₊ₙ₊₁) (uₛ₊ₙ₊₁ - uₛ)`. -/
+private lemma norm_divDiff_sub_le {ω : ℂ → ℂ} {n : ℕ} {A B R T : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hp0 : ∀ z ∈ Λ, 0 ≤ p z)
+    (h : ∀ v : Fin (n + 2) → ℂ, Function.Injective v → (∀ i, v i ∈ Λ) →
+      ‖divDiff ω (n + 1) v‖ ≤ A * Real.exp (B * ∑ i, p (v i)))
+    {u : ℕ → ℂ} (hui : Set.InjOn u (Finset.range ((n + 1) + (n + 1))))
+    (huΛ : ∀ k < (n + 1) + (n + 1), u k ∈ Λ) (hR : ∀ s < n + 1, ‖u (n + 1 + s) - u s‖ ≤ R)
+    (hT : ∑ k ∈ Finset.range ((n + 1) + (n + 1)), p (u k) ≤ T) :
+    ‖divDiff ω n (fun i ↦ u (n + 1 + i)) - divDiff ω n (fun i ↦ u i)‖ ≤
+      (n + 1) * (A * Real.exp (B * T) * R) := by
+  set W : ℕ → ℂ := fun s ↦ divDiff ω n fun i ↦ u (s + i) with hW
+  have hstep : ∀ s ∈ Finset.range (n + 1), ‖W (s + 1) - W s‖ ≤ A * Real.exp (B * T) * R := by
+    intro s hs
+    rw [Finset.mem_range] at hs
+    set t : Fin (n + 2) → ℂ := fun i ↦ u (s + i) with ht
+    have hmem : ∀ i : Fin (n + 2), s + (i : ℕ) ∈ Finset.range ((n + 1) + (n + 1)) := fun i ↦
+      Finset.mem_range.2 (by omega)
+    have hinj : Function.Injective fun i : Fin (n + 2) ↦ s + (i : ℕ) := fun i j hij ↦
+      Fin.ext (Nat.add_left_cancel hij)
+    have hti : Function.Injective t := fun i j hij ↦ hinj (hui (hmem i) (hmem j) hij)
+    have htΛ : ∀ i, t i ∈ Λ := fun i ↦ huΛ _ (Finset.mem_range.1 (hmem i))
+    have hne : u (n + 1 + s) - u s ≠ 0 := sub_ne_zero.2 fun he ↦ by
+      have := hui (Finset.mem_range.2 (by omega)) (Finset.mem_range.2 (by omega)) he
+      omega
+    have hrec : W (s + 1) - W s = divDiff ω (n + 1) t * (u (n + 1 + s) - u s) := by
+      have h1 : (fun i : Fin (n + 1) ↦ t i.succ) = fun i : Fin (n + 1) ↦ u (s + 1 + i) := by
+        funext i
+        simp only [ht, Fin.val_succ, Nat.add_assoc, Nat.add_comm 1]
+      have h2 : t (Fin.last (n + 1)) = u (n + 1 + s) := congrArg u (Nat.add_comm _ _)
+      have h3 : t 0 = u s := rfl
+      have h4 : (fun i : Fin (n + 1) ↦ t i.castSucc) = fun i : Fin (n + 1) ↦ u (s + i) := rfl
+      rw [divDiff, h1, h2, h3, h4, div_mul_cancel₀ _ hne]
+    have htsum : ∑ i, p (t i) ≤ T :=
+      (sum_comp_le_sum (f := fun k ↦ p (u k)) hinj hmem
+        fun k hk ↦ hp0 _ (huΛ _ (Finset.mem_range.1 hk))).trans hT
+    rw [hrec, norm_mul]
+    exact mul_le_mul ((h t hti htΛ).trans (by gcongr)) (hR s hs) (norm_nonneg _) (by positivity)
+  have hfirst : W 0 = divDiff ω n fun i ↦ u i := by simp only [hW, Nat.zero_add]
+  rw [← hfirst, show divDiff ω n (fun i ↦ u (n + 1 + i)) = W (n + 1) from rfl,
+    ← Finset.sum_range_sub]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum hstep).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
 
 /-- **Remark 1.3**: `X^{n+1}_p(Λ) ⊆ X^n_p(Λ)`. -/
 theorem remark1_3 (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω) (n : ℕ) :
@@ -43,168 +141,79 @@ theorem remark1_3 (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω) (n : ℕ) :
   rintro ω ⟨A, B, hA, hB, h⟩
   have hp0 : ∀ z ∈ Λ, 0 ≤ p z := fun z hz ↦ hp.nonneg z (hΛ hz)
   rcases Λ.finite_or_infinite with hfin | hinf
-  · -- there may be too few points: finitely many tuples
-    have hS : {v : Fin (n + 1) → ℂ | ∀ i, v i ∈ Λ}.Finite := Set.Finite.pi' fun _ ↦ hfin
-    refine ⟨∑ v ∈ hS.toFinset, ‖divDiff ω n v‖ + 1, 1, by positivity, one_pos,
-      fun v _ hv ↦ ?_⟩
-    have h1 : ‖divDiff ω n v‖ ≤ ∑ w ∈ hS.toFinset, ‖divDiff ω n w‖ :=
-      Finset.single_le_sum (f := fun w ↦ ‖divDiff ω n w‖) (fun _ _ ↦ norm_nonneg _)
-        (hS.mem_toFinset.2 hv)
-    have h2 : 1 ≤ Real.exp (1 * ∑ i, p (v i)) :=
-      Real.one_le_exp (by rw [one_mul]; exact Finset.sum_nonneg fun i _ ↦ hp0 _ (hv i))
-    exact (h1.trans (le_add_of_nonneg_right zero_le_one)).trans
-      (le_mul_of_one_le_right (by positivity) h2)
-  · obtain ⟨A₁, B₁, hA₁, hB₁, hg⟩ := hp.exists_one_add_norm_le
-    obtain ⟨F, hFΛ, hF⟩ := hinf.exists_subset_card_eq ((n + 1) + (n + 1))
-    set P := ∑ z ∈ F, p z
-    set K := ∑ z ∈ F, (1 + ‖z‖)
-    set M := ∑ t ∈ Fintype.piFinset fun _ : Fin (n + 1) ↦ F, ‖divDiff ω n t‖
-    have : 0 ≤ P := Finset.sum_nonneg fun z hz ↦ hp0 z (hFΛ hz)
-    have : 0 ≤ K := Finset.sum_nonneg fun z _ ↦ by positivity
-    have hM0 : 0 ≤ M := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-    set Q := (n + 1) * (A * Real.exp (B * P) * (K * A₁)) with hQ
-    have : 0 ≤ Q := by positivity
-    refine ⟨M + Q + 1, B + B₁, by positivity, by positivity, fun v hvi hv ↦ ?_⟩
-    set S := ∑ i, p (v i)
-    have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ hp0 _ (hv i)
-    -- `n + 1` points of `F` which are not nodes
-    have hcard : n + 1 ≤ (F \ Finset.univ.image v).card := by
-      have h1 := Finset.le_card_sdiff (Finset.univ.image v) F
-      have h2 : (Finset.univ.image v).card ≤ n + 1 :=
-        Finset.card_image_le.trans_eq (Finset.card_fin _)
-      omega
-    obtain ⟨G, hG, hGc⟩ := Finset.exists_subset_card_eq hcard
-    set μ : Fin (n + 1) → ℂ := fun i ↦ (G.equivFinOfCardEq hGc).symm i
-    have hμi : Function.Injective μ :=
-      Subtype.val_injective.comp (G.equivFinOfCardEq hGc).symm.injective
-    have hμG : ∀ i, μ i ∈ F ∧ μ i ∉ Finset.univ.image v := fun i ↦
-      Finset.mem_sdiff.1 (hG ((G.equivFinOfCardEq hGc).symm i).property)
-    set a : Fin ((n + 1) + (n + 1)) → ℂ := Fin.append μ v with ha
-    have hai : Function.Injective a := Fin.append_injective_iff.2
-      ⟨hμi, hvi, fun i j hij ↦ (hμG i).2 (by simp [hij])⟩
-    have haΛ : ∀ k, a k ∈ Λ := by
-      intro k
-      refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) k
-      · simpa [ha] using hFΛ (hμG i).1
-      · rw [ha, Fin.append_right]
-        exact hv i
-    set u : ℕ → ℂ := fun k ↦ if hk : k < (n + 1) + (n + 1) then a ⟨k, hk⟩ else 0
-    have hua : ∀ (k : ℕ) (hk : k < (n + 1) + (n + 1)), u k = a ⟨k, hk⟩ := fun k hk ↦ dite_eq_left hk
-    have huμ : ∀ i : Fin (n + 1), u i = μ i := by
-      intro i
-      rw [hua i (by omega),
-        show (⟨i, _⟩ : Fin ((n + 1) + (n + 1))) = Fin.castAdd (n + 1) i from rfl, ha,
-        Fin.append_left]
-    have huv : ∀ i : Fin (n + 1), u (n + 1 + i) = v i := by
-      intro i
-      rw [hua (n + 1 + i) (by omega),
-        show (⟨n + 1 + i, _⟩ : Fin ((n + 1) + (n + 1))) = Fin.natAdd (n + 1) i from rfl,
-        ha, Fin.append_right]
-    have huinj : ∀ k l, k < (n + 1) + (n + 1) → l < (n + 1) + (n + 1) → u k = u l → k = l := by
-      intro k l hk hl hkl
-      rw [hua k hk, hua l hl] at hkl
-      exact Fin.mk.inj_iff.1 (hai hkl)
-    have hsum : ∑ k ∈ Finset.range ((n + 1) + (n + 1)), p (u k) ≤ P + S := by
-      rw [← Fin.sum_univ_eq_sum_range fun k ↦ p (u k)]
-      simp only [hua _ (Fin.is_lt _), Fin.eta]
-      rw [Fin.sum_univ_add]
-      simp only [ha, Fin.append_left, Fin.append_right]
-      refine add_le_add ?_ le_rfl
-      rw [← Finset.sum_image (f := p) hμi.injOn]
-      refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun z hz _ ↦ hp0 z (hFΛ hz)
-      exact Finset.image_subset_iff.2 fun i _ ↦ (hμG i).1
-    set W : ℕ → ℂ := fun s ↦ divDiff ω n fun i ↦ u (s + i) with hW
-    have hstep : ∀ s ∈ Finset.range (n + 1),
-        ‖W (s + 1) - W s‖ ≤ A * Real.exp (B * P) * (K * A₁) * Real.exp ((B + B₁) * S) := by
-      intro s hs
-      rw [Finset.mem_range] at hs
-      set T : Fin (n + 2) → ℂ := fun i ↦ u (s + i) with hT
-      have hTi : Function.Injective T := fun i j hij ↦ by
-        have := huinj _ _ (by omega) (by omega) hij
-        exact Fin.ext (by omega)
-      have hTΛ : ∀ i, T i ∈ Λ := fun i ↦ by
-        simp only [hT]
-        rw [hua _ (by omega)]
-        exact haΛ _
-      have hne : u (s + (n + 1)) - u s ≠ 0 := sub_ne_zero.2 fun he ↦ by
-        have := huinj _ _ (by omega) (by omega) he
-        omega
-      have hrec : W (s + 1) - W s = divDiff ω (n + 1) T * (u (s + (n + 1)) - u s) := by
-        have h1 : (fun i : Fin (n + 1) ↦ T i.succ) =
-            fun i : Fin (n + 1) ↦ u (s + 1 + (i : ℕ)) := by
-          funext i
-          simp only [hT, Fin.val_succ]
-          congr 1
-          omega
-        have h2 : (fun i : Fin (n + 1) ↦ T i.castSucc) =
-            fun i : Fin (n + 1) ↦ u (s + (i : ℕ)) := rfl
-        have h3 : T (Fin.last (n + 1)) = u (s + (n + 1)) := rfl
-        have h4 : T 0 = u s := rfl
-        rw [divDiff, h1, h2, h3, h4, div_mul_cancel₀ _ hne]
-      have hTsum : ∑ i, p (T i) ≤ P + S := by
-        refine le_trans ?_ hsum
-        have hinj : Set.InjOn (fun i : Fin (n + 2) ↦ s + (i : ℕ))
-            (Finset.univ : Finset (Fin (n + 2))) := fun i _ j _ hij ↦
-          Fin.ext (Nat.add_left_cancel hij)
-        simp only [hT]
-        rw [← Finset.sum_image (f := fun k ↦ p (u k)) hinj]
-        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun k hk _ ↦ ?_
-        · refine Finset.image_subset_iff.2 fun i _ ↦ Finset.mem_range.2 ?_
-          omega
-        · rw [Finset.mem_range] at hk
-          rw [hua k hk]
-          exact hp0 _ (haΛ _)
-      have hs' : u s = μ ⟨s, hs⟩ := huμ ⟨s, hs⟩
-      have hs'' : u (s + (n + 1)) = v ⟨s, hs⟩ := by
-        rw [Nat.add_comm]
-        exact huv ⟨s, hs⟩
-      have hdist : ‖u (s + (n + 1)) - u s‖ ≤ K * A₁ * Real.exp (B₁ * S) := by
-        rw [hs', hs'']
-        have h1 : 1 + ‖μ ⟨s, hs⟩‖ ≤ K :=
-          Finset.single_le_sum (f := fun z : ℂ ↦ 1 + ‖z‖) (fun _ _ ↦ by positivity) (hμG _).1
-        have h2 : 1 + ‖v ⟨s, hs⟩‖ ≤ A₁ * Real.exp (B₁ * S) := by
-          refine (hg _ (hΛ (hv _))).trans ?_
-          gcongr
-          exact Finset.single_le_sum (f := fun i ↦ p (v i)) (fun i _ ↦ hp0 _ (hv i))
-            (Finset.mem_univ _)
-        calc ‖v ⟨s, hs⟩ - μ ⟨s, hs⟩‖ ≤ ‖v ⟨s, hs⟩‖ + ‖μ ⟨s, hs⟩‖ := norm_sub_le _ _
-          _ ≤ (1 + ‖μ ⟨s, hs⟩‖) * (1 + ‖v ⟨s, hs⟩‖) := by
-            nlinarith [norm_nonneg (v ⟨s, hs⟩), norm_nonneg (μ ⟨s, hs⟩)]
-          _ ≤ K * (A₁ * Real.exp (B₁ * S)) := by gcongr
-          _ = K * A₁ * Real.exp (B₁ * S) := (mul_assoc _ _ _).symm
-      rw [hrec, norm_mul]
-      calc ‖divDiff ω (n + 1) T‖ * ‖u (s + (n + 1)) - u s‖
-          ≤ (A * Real.exp (B * (P + S))) * (K * A₁ * Real.exp (B₁ * S)) := by
-            gcongr
-            exact (h T hTi hTΛ).trans (by gcongr)
-        _ = A * Real.exp (B * P) * (K * A₁) * Real.exp ((B + B₁) * S) := by
-            rw [mul_add, add_mul, Real.exp_add, Real.exp_add]
-            ring
-    have hW0 : ‖W 0‖ ≤ M := by
-      have : (fun i : Fin (n + 1) ↦ u (0 + i)) = μ := by
-        funext i
-        rw [Nat.zero_add, huμ]
-      simp only [hW, this]
-      exact Finset.single_le_sum (f := fun t ↦ ‖divDiff ω n t‖) (fun _ _ ↦ norm_nonneg _)
-        (Fintype.mem_piFinset.2 fun i ↦ (hμG i).1)
-    have hWn : W (n + 1) = divDiff ω n v := by
-      simp only [hW, huv]
-    have htel : ‖W (n + 1) - W 0‖ ≤ Q * Real.exp ((B + B₁) * S) := by
-      rw [← Finset.sum_range_sub]
-      refine (norm_sum_le _ _).trans ((Finset.sum_le_sum hstep).trans_eq ?_)
-      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hQ]
-      push_cast
-      ring
-    have hexp : 1 ≤ Real.exp ((B + B₁) * S) := Real.one_le_exp (by positivity)
-    calc ‖divDiff ω n v‖ = ‖W 0 + (W (n + 1) - W 0)‖ := by rw [add_sub_cancel, hWn]
-      _ ≤ M + Q * Real.exp ((B + B₁) * S) := (norm_add_le _ _).trans (add_le_add hW0 htel)
-      _ ≤ (M + Q + 1) * Real.exp ((B + B₁) * S) := by
-        nlinarith [le_mul_of_one_le_right hM0 hexp]
+  -- there may be too few points
+  · exact mem_diffSpace_of_finite hfin hp0 ω n
+  obtain ⟨A₁, B₁, hA₁, hB₁, hg⟩ := hp.exists_one_add_norm_le
+  obtain ⟨F, hFΛ, hF⟩ := hinf.exists_subset_card_eq ((n + 1) + (n + 1))
+  set P := ∑ z ∈ F, p z
+  set K := ∑ z ∈ F, (1 + ‖z‖)
+  set M := ∑ t ∈ Fintype.piFinset fun _ : Fin (n + 1) ↦ F, ‖divDiff ω n t‖
+  have : 0 ≤ P := Finset.sum_nonneg fun z hz ↦ hp0 z (hFΛ hz)
+  have : 0 ≤ K := Finset.sum_nonneg fun z _ ↦ by positivity
+  have hM0 : 0 ≤ M := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  set Q := (n + 1) * (A * Real.exp (B * P) * (K * A₁)) with hQ
+  have : 0 ≤ Q := by positivity
+  refine ⟨M + Q + 1, B + B₁, by positivity, by positivity, fun v hvi hv ↦ ?_⟩
+  set S := ∑ i, p (v i)
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ hp0 _ (hv i)
+  obtain ⟨μ, hμi, hμF, hμv⟩ := exists_injective_ne hF.ge v
+  -- the sequence `(μ₀, …, μₙ, v₀, …, vₙ)`
+  set a : Fin ((n + 1) + (n + 1)) → ℂ := Fin.append μ v with ha
+  have hai : Function.Injective a := Fin.append_injective_iff.2 ⟨hμi, hvi, hμv⟩
+  set u : ℕ → ℂ := Function.extend Fin.val a 0
+  have hua : ∀ k, u k.val = a k := fun k ↦ Fin.val_injective.extend_apply _ _ k
+  have huμ : ∀ i : Fin (n + 1), u i = μ i := fun i ↦
+    (hua (Fin.castAdd (n + 1) i)).trans (Fin.append_left μ v i)
+  have huv : ∀ i : Fin (n + 1), u (n + 1 + i) = v i := fun i ↦
+    (hua (Fin.natAdd (n + 1) i)).trans (Fin.append_right μ v i)
+  have hui : Set.InjOn u (Finset.range ((n + 1) + (n + 1))) := by
+    intro k hk l hl hkl
+    rw [Finset.coe_range] at hk hl
+    rw [hua ⟨k, hk⟩, hua ⟨l, hl⟩] at hkl
+    exact Fin.mk.inj_iff.1 (hai hkl)
+  have huΛ : ∀ k < (n + 1) + (n + 1), u k ∈ Λ := by
+    intro k hk
+    rw [hua ⟨k, hk⟩]
+    refine Fin.addCases (motive := fun j ↦ a j ∈ Λ) (fun i ↦ ?_) (fun i ↦ ?_) ⟨k, hk⟩
+    · rw [ha, Fin.append_left]
+      exact hFΛ (hμF i)
+    · rw [ha, Fin.append_right]
+      exact hv i
+  have hsum : ∑ k ∈ Finset.range ((n + 1) + (n + 1)), p (u k) ≤ P + S := by
+    rw [Finset.sum_range_add, ← Fin.sum_univ_eq_sum_range (fun k ↦ p (u k)),
+      ← Fin.sum_univ_eq_sum_range (fun k ↦ p (u (n + 1 + k)))]
+    simp only [huμ, huv]
+    exact add_le_add (sum_comp_le_sum hμi hμF fun z hz ↦ hp0 z (hFΛ hz)) le_rfl
+  have hdist : ∀ s < n + 1, ‖u (n + 1 + s) - u s‖ ≤ K * A₁ * Real.exp (B₁ * S) := by
+    intro s hs
+    rw [huμ ⟨s, hs⟩, huv ⟨s, hs⟩, mul_assoc]
+    refine (norm_sub_le_one_add_mul_one_add _ _).trans
+      (mul_le_mul ?_ ?_ (by positivity) (by positivity))
+    · exact Finset.single_le_sum (f := fun z : ℂ ↦ 1 + ‖z‖) (fun _ _ ↦ by positivity) (hμF _)
+    · refine (hg _ (hΛ (hv _))).trans ?_
+      gcongr
+      exact Finset.single_le_sum (f := fun i ↦ p (v i)) (fun i _ ↦ hp0 _ (hv i))
+        (Finset.mem_univ _)
+  have htel := norm_divDiff_sub_le hA.le hB.le hp0 h hui huΛ hdist hsum
+  simp only [huμ, huv] at htel
+  have hW0 : ‖divDiff ω n μ‖ ≤ M :=
+    Finset.single_le_sum (f := fun t ↦ ‖divDiff ω n t‖) (fun _ _ ↦ norm_nonneg _)
+      (Fintype.mem_piFinset.2 hμF)
+  have hbound : ‖divDiff ω n v - divDiff ω n μ‖ ≤ Q * Real.exp ((B + B₁) * S) := by
+    refine htel.trans_eq ?_
+    rw [hQ, add_mul B B₁, Real.exp_add, mul_add B P S, Real.exp_add]
+    ring
+  have hexp : 1 ≤ Real.exp ((B + B₁) * S) := Real.one_le_exp (by positivity)
+  calc ‖divDiff ω n v‖ = ‖divDiff ω n μ + (divDiff ω n v - divDiff ω n μ)‖ := by
+        rw [add_sub_cancel]
+    _ ≤ M + Q * Real.exp ((B + B₁) * S) := (norm_add_le _ _).trans (add_le_add hW0 hbound)
+    _ ≤ (M + Q + 1) * Real.exp ((B + B₁) * S) := by
+      nlinarith [le_mul_of_one_le_right hM0 hexp]
 
 /-- The spaces `X^n_p(Λ)` decrease with `n`. -/
 theorem diffSpace_antitone (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω) :
-    Antitone (diffSpace divDiff p Λ) := by
-  exact antitone_nat_of_succ_le fun n ↦ remark1_3 hp hΛ n
+    Antitone (diffSpace divDiff p Λ) :=
+  antitone_nat_of_succ_le fun n ↦ remark1_3 hp hΛ n
 
 /-- In a weakly separated sequence, different points satisfy `|z - w| ≥ ε e^{-C p(z)}`. -/
 theorem IsWeaklySeparated.exists_le_norm_sub (h : IsWeaklySeparated p Λ) :
@@ -269,9 +278,8 @@ theorem remark2_3 (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω) (h : IsWeaklyS
       intro g hg
       refine (hb _ (hvi.comp hg) fun i ↦ hv _).trans ?_
       gcongr
-      simp only [Function.comp_apply]
-      rw [← Finset.sum_image (f := fun i ↦ p (v i)) hg.injOn]
-      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun i _ _ ↦ hp0 _ (hv i)
+      exact sum_comp_le_sum (f := fun i ↦ p (v i)) hg (fun _ ↦ Finset.mem_univ _)
+        fun i _ ↦ hp0 _ (hv i)
     have hden : ε * Real.exp (-C * p (v 0)) ≤ ‖v (Fin.last (n + 1)) - v 0‖ := by
       rw [norm_sub_rev]
       exact hsep _ (hv _) _ (hv _) (hvi.ne Fin.last_pos.ne)
