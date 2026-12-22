@@ -26,6 +26,8 @@ See `blueprint/M11_Examples.md`.
   blueprint.
 * Counterexample for `recHypDiff`. No limit is taken: any `k ≥ 3B + 2A` contradicts the bound.
   The formula of the second difference does not need `1 - ā b ≠ 0` or `1 - b̄ c ≠ 0`.
+* NOTEBOOK: Lemma 4.3 as printed, with `A` independent of `D`, is false
+  (`lemma4_3_printed_false`).
 -/
 
 open Metric Set Filter Topology
