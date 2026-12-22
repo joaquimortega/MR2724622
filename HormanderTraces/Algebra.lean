@@ -33,7 +33,7 @@ namespace HormanderTraces
 variable {Ω Λ : Set ℂ} {p : ℂ → ℝ} {f g : ℂ → ℂ}
 
 /-- The difference quotient away from the base point. -/
-private lemma norm_dslope_le_of_le_dist {a z : ℂ} {r M : ℝ} (hr : 0 < r) (hz : r ≤ ‖z - a‖)
+private theorem norm_dslope_le_of_le_dist {a z : ℂ} {r M : ℝ} (hr : 0 < r) (hz : r ≤ ‖z - a‖)
     (hM : ‖f z‖ + ‖f a‖ ≤ M) : ‖dslope f a z‖ ≤ M / r := by
   have hne : z ≠ a := by
     rintro rfl
