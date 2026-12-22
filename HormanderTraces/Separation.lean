@@ -19,9 +19,9 @@ See `blueprint/M05_Separation.md`.
 * NOTEBOOK: in (c) ⇒ (b) the paper fixes `C`, constructs `ω`, and chooses `C` depending on `B` at
   the end. This does not show `ω ∉ X^{n+1}`, since `B` is arbitrary for one `ω`. Here the radii are
   `(l + 1)⁻¹ e^{-l p(z)}` with `l → ∞`.
-* In the claim of step 1 (the bad points cannot all lie in a compact set) every point of the
-  finite set `Λ ∩ Q` stops being bad for `l` large, instead of taking a common point of the
-  decreasing sets.
+* SIMPLIFICATION: in the claim of step 1 (the bad points cannot all lie in a compact set)
+  every point of the finite set `Λ ∩ Q` stops being bad for `l` large, instead of taking a common
+  point of the decreasing sets.
 -/
 
 open Metric Set Filter Topology
@@ -108,7 +108,7 @@ private theorem exists_iUnion_aux {c κ D E ε C : ℝ} (hl : LocalControl Ω p 
       (∀ z ∈ Λ, (Λ ∩ ball z (ε * Real.exp (-C * p z))).encard ≤ n) →
       ∃ L : Fin n → Set ℂ, Λ = ⋃ i, L i ∧ ∀ i, IsWeaklySeparated p (L i) := by
   have hC : 0 < C := hl.κ_pos.trans_le hκC
-  have : 0 < D := one_pos.trans_le hl.one_le_D
+  have hD : 0 < D := one_pos.trans_le hl.one_le_D
   intro n
   induction n with
   | zero =>
@@ -301,7 +301,6 @@ private theorem exists_bad_seq {c κ D E : ℝ} (hp : IsHormanderWeight Ω p)
       (∀ k, closedBall (a k) (ρ k) ⊆ Ω) ∧
       (∀ j k, j ≠ k → ρ k < ‖a j - a k‖) ∧
       ∀ k z, ‖z - a k‖ < ρ k → p z ≤ D * p (a k) + E := by
-  have : 0 < D := one_pos.trans_le hlc.one_le_D
   have hc := hlc.c_pos
   have hκ := hlc.κ_pos
   set s : ℂ → ℝ := fun z ↦ c * Real.exp (-κ * p z) with hs
@@ -433,90 +432,94 @@ private theorem exists_divDiff_of_eq_zero {ω : ℂ → ℂ} {W : Finset ℂ} {a
   · rw [Fin.sum_univ_succ, ← hsum]
     rfl
 
-/-- (c) ⇒ (b) in Lemma 2.4. -/
-theorem hasFewNeighbours_of_diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : IsDiscreteIn Λ Ω)
-    (h : diffSpace divDiff p Λ n = diffSpace divDiff p Λ (n + 1)) :
-    HasFewNeighbours p Λ (n + 1) := by
+/-- The `n` nearest points of `a`, and one more point of `Λ` in the disc `D(a, ρ)`. -/
+private theorem exists_nearest {a : ℂ} {ρ : ℝ} (hΛ : IsDiscreteIn Λ Ω) (hρ0 : 0 < ρ)
+    (hΩ : closedBall a ρ ⊆ Ω) (hbad : ((n + 1 : ℕ) : ℕ∞) < (Λ ∩ ball a ρ).encard) :
+    ∃ (S : Finset ℂ) (μ : ℂ), S.card = n ∧ μ ∉ S ∧
+      (∀ z ∈ insert μ S, z ∈ Λ ∧ z ≠ a ∧ ‖z - a‖ < ρ) ∧
+      ∀ T : Finset ℂ, ↑T ⊆ Λ \ {a} → T.card = n →
+        ∏ z ∈ S, ‖a - z‖ ≤ ∏ z ∈ T, ‖a - z‖ := by
   classical
-  by_contra hcon
-  obtain ⟨c, κ, D, E, hlc⟩ := hp.exists_localControl
-  obtain ⟨a, l, ρ, hl, haΛ, hρ, hbad, hΩ, hsep, hpnear⟩ := exists_bad_seq hp hlc hΛ hcon
-  have : 0 < D := one_pos.trans_le hlc.one_le_D
-  have hρ0 : ∀ k, 0 < ρ k := fun k ↦ by rw [hρ k]; positivity
-  have hainj : Function.Injective a := by
-    intro j k hjk
-    by_contra hne
-    have := hsep j k hne
-    rw [hjk, sub_self, norm_zero] at this
-    exact (hρ0 k).not_gt this
-  -- the nearest points
-  have hS : ∀ k, ∃ (S : Finset ℂ) (μ : ℂ), S.card = n ∧ μ ∉ S ∧
-      (∀ z ∈ insert μ S, z ∈ Λ ∧ z ≠ a k ∧ ‖z - a k‖ < ρ k) ∧
-      ∀ T : Finset ℂ, ↑T ⊆ Λ \ {a k} → T.card = n →
-        ∏ z ∈ S, ‖a k - z‖ ≤ ∏ z ∈ T, ‖a k - z‖ := by
-    intro k
-    have hfin : (Λ ∩ ball (a k) (ρ k)).Finite :=
-      (hΛ.finite_inter (isCompact_closedBall _ _) (hΩ k)).subset
-        (inter_subset_inter_right _ ball_subset_closedBall)
-    set F := hfin.toFinset.erase (a k) with hFdef
-    have hmemF : ∀ z, z ∈ F ↔ z ≠ a k ∧ z ∈ Λ ∧ ‖z - a k‖ < ρ k := by
-      intro z
-      rw [hFdef, Finset.mem_erase, Finite.mem_toFinset, mem_inter_iff, mem_ball, dist_eq_norm]
-    have hFcard : n + 1 ≤ F.card := by
-      have h1 := hbad k
-      rw [hfin.encard_eq_coe_toFinset_card, Nat.cast_lt] at h1
-      have h2 := Finset.pred_card_le_card_erase (s := hfin.toFinset) (a := a k)
-      rw [← hFdef] at h2
-      omega
-    obtain ⟨S, hSF, hSn, hSmin⟩ := exists_min_prod (Λ := Λ \ {a k}) (n := n)
-      (f := fun z ↦ ‖a k - z‖) (F := F) (ρ := ρ k) (fun _ ↦ norm_nonneg _) (hρ0 k).le
-      (by omega)
-      (fun z hz ↦ by rw [norm_sub_rev]; exact ((hmemF z).1 hz).2.2.le)
-      (fun z hz hzF ↦ by
-        rw [norm_sub_rev]
-        exact not_lt.1 fun h ↦ hzF ((hmemF z).2 ⟨hz.2, hz.1, h⟩))
-    obtain ⟨μ, hμF, hμS⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := S) (t := F) (by omega)
-    refine ⟨S, μ, hSn, hμS, fun z hz ↦ ?_, hSmin⟩
-    have hzF : z ∈ F := by
-      rcases Finset.mem_insert.1 hz with rfl | hz
-      exacts [hμF, hSF hz]
-    have := (hmemF z).1 hzF
-    exact ⟨this.2.1, this.1, this.2.2⟩
-  choose S μ hSn hμS hnear hmin using hS
-  -- the sequence
+  have hfin : (Λ ∩ ball a ρ).Finite :=
+    (hΛ.finite_inter (isCompact_closedBall _ _) hΩ).subset
+      (inter_subset_inter_right _ ball_subset_closedBall)
+  set F := hfin.toFinset.erase a with hFdef
+  have hmemF : ∀ z, z ∈ F ↔ z ≠ a ∧ z ∈ Λ ∧ ‖z - a‖ < ρ := by
+    intro z
+    rw [hFdef, Finset.mem_erase, Finite.mem_toFinset, mem_inter_iff, mem_ball, dist_eq_norm]
+  have hFcard : n + 1 ≤ F.card := by
+    have h1 := hbad
+    rw [hfin.encard_eq_coe_toFinset_card, Nat.cast_lt] at h1
+    have h2 := Finset.pred_card_le_card_erase (s := hfin.toFinset) (a := a)
+    rw [← hFdef] at h2
+    omega
+  obtain ⟨S, hSF, hSn, hSmin⟩ := exists_min_prod (Λ := Λ \ {a}) (n := n)
+    (f := fun z ↦ ‖a - z‖) (F := F) (ρ := ρ) (fun _ ↦ norm_nonneg _) hρ0.le
+    (by omega)
+    (fun z hz ↦ by rw [norm_sub_rev]; exact ((hmemF z).1 hz).2.2.le)
+    (fun z hz hzF ↦ by
+      rw [norm_sub_rev]
+      exact not_lt.1 fun h ↦ hzF ((hmemF z).2 ⟨hz.2, hz.1, h⟩))
+  obtain ⟨μ, hμF, hμS⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := S) (t := F) (by omega)
+  refine ⟨S, μ, hSn, hμS, fun z hz ↦ ?_, hSmin⟩
+  have hzF : z ∈ F := by
+    rcases Finset.mem_insert.1 hz with rfl | hz
+    exacts [hμF, hSF hz]
+  have := (hmemF z).1 hzF
+  exact ⟨this.2.1, this.1, this.2.2⟩
+
+/-- The sequence of step 4 belongs to `X^n`. -/
+private theorem extend_mem_diffSpace {a : ℕ → ℂ} {S : ℕ → Finset ℂ} (hp : IsHormanderWeight Ω p)
+    (hΛ : Λ ⊆ Ω) (hainj : Function.Injective a)
+    (hmin : ∀ k, ∀ T : Finset ℂ, ↑T ⊆ Λ \ {a k} → T.card = n →
+      ∏ z ∈ S k, ‖a k - z‖ ≤ ∏ z ∈ T, ‖a k - z‖) :
+    Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0 ∈ diffSpace divDiff p Λ n := by
+  classical
   set ω : ℂ → ℂ := Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0 with hωdef
   have hωa : ∀ k, ω (a k) = ∏ z ∈ S k, (a k - z) := fun k ↦ hainj.extend_apply _ _ _
-  have hmem : ω ∈ diffSpace divDiff p Λ n := by
-    refine ⟨n + 1, 1, by positivity, one_pos, fun v hv hvΛ ↦ ?_⟩
-    have hterm : ∀ i, ‖ω (v i) / ∏ j ∈ Finset.univ.erase i, (v i - v j)‖ ≤ 1 := by
-      intro i
-      by_cases hi : ∃ k, a k = v i
-      · obtain ⟨k, hk⟩ := hi
-        set T := (Finset.univ.erase i).image v with hT
-        have hTsub : ↑T ⊆ Λ \ {a k} := by
-          intro z hz
-          rw [hT, Finset.coe_image] at hz
-          obtain ⟨j, hj, rfl⟩ := hz
-          refine ⟨hvΛ j, fun h ↦ ?_⟩
-          exact (Finset.mem_erase.1 hj).1 (hv (h.trans hk))
-        have hTn : T.card = n := by
-          rw [hT, Finset.card_image_of_injective _ hv, Finset.card_erase_of_mem
-            (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel]
-        have h1 := hmin k T hTsub hTn
-        rw [hT, Finset.prod_image hv.injOn, hk] at h1
-        rw [← hk, hωa, norm_div, norm_prod, norm_prod, hk]
-        exact div_le_one_of_le₀ h1 (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
-      · rw [hωdef, Function.extend_apply' _ _ _ hi]
-        simp
-    rw [divDiff_eq_sum hv]
-    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_one, Nat.cast_add,
-      Nat.cast_one]
-    refine le_mul_of_one_le_right (by positivity) (Real.one_le_exp ?_)
-    rw [one_mul]
-    exact Finset.sum_nonneg fun i _ ↦ hp.nonneg _ (hΛ.1 (hvΛ i))
-  rw [h] at hmem
-  obtain ⟨A, B, hA, hB, hbound⟩ := hmem
+  refine ⟨n + 1, 1, by positivity, one_pos, fun v hv hvΛ ↦ ?_⟩
+  have hterm : ∀ i, ‖ω (v i) / ∏ j ∈ Finset.univ.erase i, (v i - v j)‖ ≤ 1 := by
+    intro i
+    by_cases hi : ∃ k, a k = v i
+    · obtain ⟨k, hk⟩ := hi
+      set T := (Finset.univ.erase i).image v with hT
+      have hTsub : ↑T ⊆ Λ \ {a k} := by
+        intro z hz
+        rw [hT, Finset.coe_image] at hz
+        obtain ⟨j, hj, rfl⟩ := hz
+        refine ⟨hvΛ j, fun h ↦ ?_⟩
+        exact (Finset.mem_erase.1 hj).1 (hv (h.trans hk))
+      have hTn : T.card = n := by
+        rw [hT, Finset.card_image_of_injective _ hv, Finset.card_erase_of_mem
+          (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel]
+      have h1 := hmin k T hTsub hTn
+      rw [hT, Finset.prod_image hv.injOn, hk] at h1
+      rw [← hk, hωa, norm_div, norm_prod, norm_prod, hk]
+      exact div_le_one_of_le₀ h1 (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
+    · rw [hωdef, Function.extend_apply' _ _ _ hi]
+      simp
+  rw [divDiff_eq_sum hv]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_one, Nat.cast_add,
+    Nat.cast_one]
+  refine le_mul_of_one_le_right (by positivity) (Real.one_le_exp ?_)
+  rw [one_mul]
+  exact Finset.sum_nonneg fun i _ ↦ hp.nonneg _ (hΛ (hvΛ i))
+
+/-- The sequence of step 4 does not belong to `X^{n+1}`. -/
+private theorem extend_notMem_diffSpace {a : ℕ → ℂ} {l : ℕ → ℕ} {ρ : ℕ → ℝ} {S : ℕ → Finset ℂ}
+    {μ : ℕ → ℂ} {D E : ℝ} (hp : IsHormanderWeight Ω p) (hΛ : Λ ⊆ Ω) (hainj : Function.Injective a)
+    (hl : StrictMono l) (haΛ : ∀ k, a k ∈ Λ)
+    (hρ : ∀ k, ρ k = 1 / ((l k : ℝ) + 1) * Real.exp (-(l k : ℝ) * p (a k)))
+    (hsep : ∀ j k, j ≠ k → ρ k < ‖a j - a k‖)
+    (hpnear : ∀ k z, ‖z - a k‖ < ρ k → p z ≤ D * p (a k) + E)
+    (hSn : ∀ k, (S k).card = n) (hμS : ∀ k, μ k ∉ S k)
+    (hnear : ∀ k, ∀ z ∈ insert (μ k) (S k), z ∈ Λ ∧ z ≠ a k ∧ ‖z - a k‖ < ρ k) :
+    Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0 ∉ diffSpace divDiff p Λ (n + 1) := by
+  classical
+  set ω : ℂ → ℂ := Function.extend a (fun k ↦ ∏ z ∈ S k, (a k - z)) 0
+  have hωa : ∀ k, ω (a k) = ∏ z ∈ S k, (a k - z) := fun k ↦ hainj.extend_apply _ _ _
+  rintro ⟨A, B, hA, hB, hbound⟩
   obtain ⟨k, hk⟩ := exists_nat_ge (max (B * ((n + 1) * D + 1)) (A * Real.exp (B * (n + 1) * E)))
   have hW : ∀ z ∈ insert (μ k) (S k), ω z = 0 := by
     intro z hz
@@ -544,7 +547,7 @@ theorem hasFewNeighbours_of_diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : Is
     rw [norm_sub_rev]
     exact hμlt.le
   have h2 := h1.trans (hbound v hv hvΛ)
-  have hpa : 0 ≤ p (a k) := hp.nonneg _ (hΛ.1 (haΛ k))
+  have hpa : 0 ≤ p (a k) := hp.nonneg _ (hΛ (haΛ k))
   have h3 : ∑ z ∈ insert (μ k) (S k), p z ≤ (n + 1) * (D * p (a k) + E) := by
     have := Finset.sum_le_card_nsmul (insert (μ k) (S k)) p (D * p (a k) + E)
       fun z hz ↦ hpnear k z (hnear k z hz).2.2
@@ -563,6 +566,27 @@ theorem hasFewNeighbours_of_diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : Is
     exact h2.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hA.le)
   have h7 := le_of_mul_le_mul_right h6 (Real.exp_pos _)
   linarith [(le_max_right _ _).trans hk]
+
+/-- (c) ⇒ (b) in Lemma 2.4. -/
+theorem hasFewNeighbours_of_diffSpace_eq (hp : IsHormanderWeight Ω p) (hΛ : IsDiscreteIn Λ Ω)
+    (h : diffSpace divDiff p Λ n = diffSpace divDiff p Λ (n + 1)) :
+    HasFewNeighbours p Λ (n + 1) := by
+  classical
+  by_contra hcon
+  obtain ⟨c, κ, D, E, hlc⟩ := hp.exists_localControl
+  obtain ⟨a, l, ρ, hl, haΛ, hρ, hbad, hΩ, hsep, hpnear⟩ := exists_bad_seq hp hlc hΛ hcon
+  have hρ0 : ∀ k, 0 < ρ k := fun k ↦ by rw [hρ k]; positivity
+  have hainj : Function.Injective a := by
+    intro j k hjk
+    by_contra hne
+    have := hsep j k hne
+    rw [hjk, sub_self, norm_zero] at this
+    exact (hρ0 k).not_gt this
+  choose S μ hSn hμS hnear hmin using fun k ↦
+    exists_nearest (n := n) hΛ (hρ0 k) (hΩ k) (hbad k)
+  have hmem := extend_mem_diffSpace hp hΛ.1 hainj hmin
+  rw [h] at hmem
+  exact extend_notMem_diffSpace hp hΛ.1 hainj hl haΛ hρ hsep hpnear hSn hμS hnear hmem
 
 /-- **Lemma 2.4**: for `n ≥ 1`, `Λ` is the union of `n` weakly separated sequences if and only if
 for some `ε, C > 0` the discs `D(λ, ε e^{-C p(λ)})`, `λ ∈ Λ`, have at most `n` points of `Λ`, if and
