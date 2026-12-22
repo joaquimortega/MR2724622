@@ -141,19 +141,13 @@ private lemma norm_sub_lt_of_not_disjoint {c κ D E ε C : ℝ} {a z : ℂ}
   · have h2 : 2 * ε' * Real.exp (-(C * D) * p a) ≤ ε * Real.exp (-C * p a) :=
       mul_exp_neg_mul_le (by positivity) hsmall hCC' hpa
     linarith [hmono _ _ hle]
-  · have h2 : 2 * ε' * Real.exp (-(C * D) * p z) = ε * Real.exp (-C * (D * p z + E)) := by
-      have : -C * (D * p z + E) = -C * E + -(C * D) * p z := by ring
-      rw [this, Real.exp_add, hε'def]; ring
-    have h3 : ‖a - z‖ ≤ ε * Real.exp (-C * (D * p z + E)) := by
-      rw [norm_sub_rev]; linarith [hmono _ _ hle]
-    have h4 : ε * Real.exp (-C * (D * p z + E)) ≤ c * Real.exp (-κ * p z) := by
-      refine mul_le_mul hεc (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hl.c_pos.le
-      nlinarith [mul_le_mul hκC (hl.le_mul_add_self hz) hpz hC.le]
-    have h5 : p a ≤ D * p z + E := hl.le z hz a (h3.trans h4)
-    have h6 : ε * Real.exp (-C * (D * p z + E)) ≤ ε * Real.exp (-C * p a) :=
-      mul_le_mul_of_nonneg_left
-        (Real.exp_le_exp.2 (mul_le_mul_of_nonpos_left h5 (by linarith))) hε.le
-    linarith [hmono _ _ hle]
+  · have h2 : 2 * (ε' * Real.exp (-(C * D) * p z)) =
+        ε * Real.exp (-C * E) * Real.exp (-(C * D) * p z) := by rw [hε'def]; ring
+    have h3 := mul_exp_neg_mul_le_of_le_mul_add hε.le hC.le (hl.le_mul_add_self hz)
+    have h4 := mul_exp_neg_mul_le hε.le hεc hκC hpz
+    have h5 : p a ≤ D * p z + E := hl.le z hz a (by
+      rw [norm_sub_rev]; linarith [hmono _ _ hle])
+    linarith [hmono _ _ hle, mul_exp_neg_mul_le_of_le_mul_add hε.le hC.le h5]
 
 /-- (b) ⇒ (a) with fixed constants, by induction on `n`. -/
 private theorem exists_iUnion_aux {c κ D E ε C : ℝ} (hl : LocalControl Ω p c κ D E)
