@@ -5,18 +5,24 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HormanderTraces.Spaces
+public import HormanderTraces.Separation
 
 /-!
 # The covering of a union of weakly separated sequences
 
-Lemma 2.6.
+Lemma 2.6 of the paper: a union of `n` weakly separated sequences is covered by discs
+`D(λ, r_λ)`, with centres `λ` in the union and `r_λ` small, which are far from each other and have
+at most one point of each sequence.
+
+The proof is by induction on `n`. The discs of the previous step which come close to the new
+sequence are enlarged a little, and new small discs are centred at the points of the new sequence
+which stay outside. The radii are bounded by `2/7 (1 - q) u(z)`, where `u(z) = ε e^{-C p(z)}` is the
+scale of separation and `q = 8^{-k}` after `k` steps, so that they never exceed `2/7 u(z)`.
 
 See `blueprint/M06_Covering.md`.
 -/
 
-open Metric Set Filter Topology
-open scoped ComplexConjugate
+open Metric Set
 
 @[expose] public noncomputable section
 
@@ -65,8 +71,67 @@ private lemma miss_new {d δz δ'z δ'w Rz : ℝ} (hd : Rz + δz / 4 ≤ d) (h'z
     (h'w : δ'w ≤ δz / 8) : δ'z + Rz + δ'w ≤ d ∧ δ'w + Rz + δ'w ≤ d := by
   constructor <;> linarith
 
-/-- The inductive step of Lemma 2.6: from a covering of `U` to a covering of `U ∪ Λ'`. -/
-private lemma cover_step {Ω U Λ' S : Set ℂ} {δ δ' u R : ℂ → ℝ} {q : ℝ} (hq : 0 < q)
+/-- An old centre `z` and a new centre `w`, that is, a point of the new sequence `Λ'` outside the
+disc `D(z, Rz + δz / 4)`. The radius `r` of the new disc at `z` is `Rz + δz / 4` if this disc meets
+`Λ'`, and `Rz` otherwise. -/
+private lemma old_new {Λ' : Set ℂ} {z w : ℂ} {uz uw δz δ'z δ'w Rz r q : ℝ} (hq1 : q ≤ 1)
+    (huz : 0 ≤ uz) (hδu : δz ≤ q * uz) (hδδ : δ'z ≤ δz / 8) (h'z : δ'z ≤ uz / 8)
+    (h'w : δ'w ≤ uw / 8) (hr : r ≤ 2 / 7 * uz) (hrw : δ'w ≤ 2 / 7 * uw)
+    (hnear : ‖z - w‖ < uz ∨ ‖z - w‖ < uw → δ'w ≤ δz / 8)
+    (hsep : ∀ x ∈ Λ', ∀ y ∈ Λ', x ≠ y → ‖x - z‖ < uz → uz ≤ ‖x - y‖)
+    (hw : w ∈ Λ') (hwz : w ∉ ball z (Rz + δz / 4))
+    (hmeet : (∃ β ∈ Λ', β ∈ ball z (Rz + δz / 4)) → r = Rz + δz / 4)
+    (hmiss : (¬ ∃ β ∈ Λ', β ∈ ball z (Rz + δz / 4)) → r = Rz) :
+    δ'z + r + δ'w ≤ ‖z - w‖ ∧ δ'w + r + δ'w ≤ ‖z - w‖ := by
+  by_cases hf : uz ≤ ‖z - w‖ ∧ uw ≤ ‖z - w‖
+  · exact far_far hf.1 hf.2 huz h'z h'w hr hrw
+  have h'wz : δ'w ≤ δz / 8 := hnear (by rwa [not_and_or, not_le, not_le] at hf)
+  by_cases hM : ∃ β ∈ Λ', β ∈ ball z (Rz + δz / 4)
+  · have hr' := hmeet hM
+    obtain ⟨β, hβ, hβz⟩ := hM
+    have hβw : β ≠ w := by
+      rintro rfl
+      exact hwz hβz
+    rw [← hr', mem_ball, dist_eq_norm] at hβz
+    have h1 := hsep β hβ w hw hβw (by linarith)
+    have h2 := norm_sub_le_norm_sub_add_norm_sub β z w
+    have h3 := mul_le_of_le_one_left huz hq1
+    exact meet_new huz (by linarith) hr h'z (by linarith)
+  · rw [mem_ball, dist_eq_norm, not_lt, norm_sub_rev] at hwz
+    rw [hmiss hM]
+    exact miss_new hwz hδδ h'wz
+
+/-- The new radius `r` of an old centre, between `Rz` and `Rz + δz / 4`. -/
+private lemma old_radius {δz δ'z Rz r uz q : ℝ} (hδ : 0 < δz) (hRz : δz ≤ Rz)
+    (hRu : Rz ≤ 2 / 7 * (1 - q) * uz) (hr : Rz ≤ r) (hr' : r ≤ Rz + δz / 4) (hδu : δz ≤ q * uz)
+    (hδδ : δ'z ≤ δz / 8) : δ'z ≤ r ∧ r ≤ 2 / 7 * (1 - q / 8) * uz := by
+  constructor <;> linarith
+
+/-- The radius `δ'w` of a new centre. -/
+private lemma new_radius {δ'w uw q : ℝ} (hq1 : q ≤ 1) (huw : 0 ≤ uw) (h'w : δ'w ≤ uw / 8) :
+    δ'w ≤ 2 / 7 * (1 - q / 8) * uw := by
+  linarith [mul_le_mul_of_nonneg_right hq1 huw]
+
+/-- The new discs cover `U ∪ Λ'`: the old discs are not smaller, a point of `Λ'` in some disc
+`D(z, Rz + δz / 4)` is covered by the enlarged disc, and the other points of `Λ'` are new
+centres. -/
+private lemma union_subset_biUnion_ball {U Λ' S N : Set ℂ} {δ R R' : ℂ → ℝ}
+    (hcov : U ⊆ ⋃ z ∈ S, ball z (R z)) (hRR' : ∀ z ∈ S, R z ≤ R' z)
+    (hmeet : ∀ z ∈ S, ∀ x ∈ Λ', x ∈ ball z (R z + δ z / 4) → R' z = R z + δ z / 4)
+    (hN : ∀ x ∈ Λ', (∀ z ∈ S, x ∉ ball z (R z + δ z / 4)) → x ∈ N) (hpos : ∀ x ∈ N, 0 < R' x) :
+    U ∪ Λ' ⊆ ⋃ z ∈ S ∪ N, ball z (R' z) := by
+  rintro x (hx | hx)
+  · obtain ⟨z, hz, hxz⟩ := mem_iUnion₂.1 (hcov hx)
+    exact mem_iUnion₂.2 ⟨z, Or.inl hz, ball_subset_ball (hRR' z hz) hxz⟩
+  by_cases h : ∃ z ∈ S, x ∈ ball z (R z + δ z / 4)
+  · obtain ⟨z, hz, hxz⟩ := h
+    exact mem_iUnion₂.2 ⟨z, Or.inl hz, (hmeet z hz x hx hxz).symm ▸ hxz⟩
+  · have hxN : x ∈ N := hN x hx fun z hz hxz ↦ h ⟨z, hz, hxz⟩
+    exact mem_iUnion₂.2 ⟨x, Or.inr hxN, mem_ball_self (hpos x hxN)⟩
+
+/-- The inductive step of Lemma 2.6: from a covering of `U` to a covering of `U ∪ Λ'`. The radii
+`R`, between `δ` and `2/7 (1 - q) u`, are replaced by radii between `δ'` and `2/7 (1 - q / 8) u`. -/
+private lemma cover_step {U Λ' S : Set ℂ} {δ δ' u R : ℂ → ℝ} {q : ℝ} (hq : 0 < q)
     (hq1 : q ≤ 1) (hU : U ⊆ Ω) (hΛ' : Λ' ⊆ Ω) (hS : S ⊆ U) (hcov : U ⊆ ⋃ z ∈ S, ball z (R z))
     (hR : ∀ z ∈ S, δ z ≤ R z ∧ R z ≤ 2 / 7 * (1 - q) * u z)
     (hsepS : ∀ z ∈ S, ∀ w ∈ S, z ≠ w → δ z + R z + R w ≤ ‖z - w‖)
@@ -77,6 +142,7 @@ private lemma cover_step {Ω U Λ' S : Set ℂ} {δ δ' u R : ℂ → ℝ} {q : 
       (∀ z ∈ S', δ' z ≤ R' z ∧ R' z ≤ 2 / 7 * (1 - q / 8) * u z) ∧
       ∀ z ∈ S', ∀ w ∈ S', z ≠ w → δ' z + R' z + R' w ≤ ‖z - w‖ := by
   classical
+  -- the old centres whose disc meets `Λ'`, the new centres, and the new radii
   set M : Set ℂ := {z | ∃ β ∈ Λ', β ∈ ball z (R z + δ z / 4)}
   set N : Set ℂ := {w | w ∈ Λ' ∧ ∀ z ∈ S, w ∉ ball z (R z + δ z / 4)}
   set R' : ℂ → ℝ := fun z ↦ if z ∈ S then (if z ∈ M then R z + δ z / 4 else R z) else δ' z
@@ -98,105 +164,136 @@ private lemma cover_step {Ω U Λ' S : Set ℂ} {δ δ' u R : ℂ → ℝ} {q : 
     have := hδ0 z (hSΩ hz)
     simp only [hR', ite_eq_left hz]
     split_ifs <;> constructor <;> linarith
+  have hRM : ∀ z ∈ S, z ∈ M → R' z = R z + δ z / 4 := fun z hz hzM ↦ by
+    simp only [hR', ite_eq_left hz, ite_eq_left hzM]
   have hRN : ∀ w ∈ N, R' w = δ' w := fun w hw ↦ by simp only [hR', ite_eq_right (hNS w hw)]
-  have hbS : ∀ z ∈ S, δ' z ≤ R' z ∧ R' z ≤ 2 / 7 * (1 - q / 8) * u z := by
+  -- the bounds of the new radii
+  have hb : ∀ z ∈ S ∪ N, δ' z ≤ R' z ∧ R' z ≤ 2 / 7 * (1 - q / 8) * u z := by
+    rintro z (hz | hz)
+    · exact old_radius (hδ0 z (hSΩ hz)) (hR z hz).1 (hR z hz).2 (hRS z hz).1 (hRS z hz).2
+        (hδu z (hSΩ hz)) (hδδ z (hSΩ hz))
+    · rw [hRN z hz]
+      exact ⟨le_rfl, new_radius hq1 (hu0 z (hNΩ hz)).le (hδ'u z (hNΩ hz))⟩
+  have h27 : ∀ z ∈ S ∪ N, R' z ≤ 2 / 7 * u z := by
     intro z hz
-    have hzΩ := hSΩ hz
-    refine ⟨?_, ?_⟩
-    · linarith [(hRS z hz).1, (hR z hz).1, hδδ z hzΩ, hδ0 z hzΩ]
-    · linarith [(hRS z hz).2, (hR z hz).2, hδu z hzΩ]
-  have hbN : ∀ w ∈ N, δ' w ≤ R' w ∧ R' w ≤ 2 / 7 * (1 - q / 8) * u w := by
-    intro w hw
-    have hwΩ := hNΩ hw
-    refine ⟨(hRN w hw).ge, ?_⟩
-    rw [hRN w hw]
-    have := mul_le_mul_of_nonneg_right hq1 (hu0 w hwΩ).le
-    linarith [hδ'u w hwΩ, hu0 w hwΩ]
-  have h27 : ∀ z ∈ Ω, R' z ≤ 2 / 7 * (1 - q / 8) * u z → R' z ≤ 2 / 7 * u z := by
-    intro z hz h
-    have := mul_nonneg hq.le (hu0 z hz).le
-    linarith
-  have hSS : ∀ z ∈ S, ∀ w ∈ S, z ≠ w →
-      δ' z + R' z + R' w ≤ ‖z - w‖ ∧ δ' w + R' z + R' w ≤ ‖z - w‖ := by
-    intro z hz w hw hzw
-    have h2 := hsepS w hw z hz hzw.symm
-    rw [norm_sub_rev] at h2
-    exact old_old (hδ0 z (hSΩ hz)).le (hsepS z hz w hw hzw)
-      (by linarith) (hδδ z (hSΩ hz)) (hδδ w (hSΩ hw)) (hRS z hz).2 (hRS w hw).2
-  have hfar : ∀ z ∈ S ∪ N, ∀ w ∈ S ∪ N, u z ≤ ‖z - w‖ → u w ≤ ‖z - w‖ →
-      δ' z + R' z + R' w ≤ ‖z - w‖ ∧ δ' w + R' z + R' w ≤ ‖z - w‖ := by
-    intro z hz w hw h1 h2
-    have hzΩ : z ∈ Ω := union_subset hSΩ hNΩ hz
-    have hwΩ : w ∈ Ω := union_subset hSΩ hNΩ hw
-    have hb : ∀ x ∈ S ∪ N, R' x ≤ 2 / 7 * (1 - q / 8) * u x := by
-      rintro x (hx | hx)
-      exacts [(hbS x hx).2, (hbN x hx).2]
-    exact far_far h1 h2 (hu0 z hzΩ).le (hδ'u z hzΩ) (hδ'u w hwΩ)
-      (h27 z hzΩ (hb z hz)) (h27 w hwΩ (hb w hw))
+    have := mul_nonneg hq.le (hu0 z (union_subset hSΩ hNΩ hz)).le
+    linarith [(hb z hz).2]
+  -- the separation of an old centre and a new one
   have hSN : ∀ z ∈ S, ∀ w ∈ N,
       δ' z + R' z + R' w ≤ ‖z - w‖ ∧ δ' w + R' z + R' w ≤ ‖z - w‖ := by
     intro z hz w hw
     have hzΩ := hSΩ hz
     have hwΩ := hNΩ hw
-    by_cases hf : u z ≤ ‖z - w‖ ∧ u w ≤ ‖z - w‖
-    · exact hfar z (Or.inl hz) w (Or.inr hw) hf.1 hf.2
-    have hn : ‖z - w‖ < u z ∨ ‖z - w‖ < u w := by
-      rwa [not_and_or, not_le, not_le] at hf
-    have h'w : δ' w ≤ δ z / 8 := hnear z hzΩ w hwΩ hn
     rw [hRN w hw]
-    by_cases hzM : z ∈ M
-    · have hR'z : R' z = R z + δ z / 4 := by simp only [hR', ite_eq_left hz, ite_eq_left hzM]
-      obtain ⟨β, hβ, hβz⟩ := hzM
-      have hβw : β ≠ w := by
-        rintro rfl
-        exact hw.2 z hz hβz
-      rw [← hR'z, mem_ball, dist_eq_norm] at hβz
-      have h2 := h27 z hzΩ (hbS z hz).2
-      have h3 := hsep z hzΩ β hβ w hw.1 hβw (by linarith [hu0 z hzΩ])
-      have h4 := norm_sub_le_norm_sub_add_norm_sub β z w
-      have h5 := mul_le_of_le_one_left (hu0 z hzΩ).le hq1
-      exact meet_new (hu0 z hzΩ).le (by linarith) h2 (hδ'u z hzΩ)
-        (by linarith [hδu z hzΩ])
-    · have hR'z : R' z = R z := by simp only [hR', ite_eq_left hz, ite_eq_right hzM]
-      have h1 := hw.2 z hz
-      rw [mem_ball, dist_eq_norm, not_lt, norm_sub_rev] at h1
-      rw [hR'z]
-      exact miss_new h1 (hδδ z hzΩ) h'w
-  refine ⟨S ∪ N, R', union_subset_union hS fun w hw ↦ hw.1, ?_, ?_, ?_⟩
-  · rintro x (hx | hx)
-    · obtain ⟨z, hz, hxz⟩ := mem_iUnion₂.1 (hcov hx)
-      exact mem_iUnion₂.2 ⟨z, Or.inl hz, ball_subset_ball (hRS z hz).1 hxz⟩
-    by_cases h : ∃ z ∈ S, x ∈ ball z (R z + δ z / 4)
-    · obtain ⟨z, hz, hxz⟩ := h
-      have hzM : z ∈ M := ⟨x, hx, hxz⟩
-      have hR'z : R' z = R z + δ z / 4 := by simp only [hR', ite_eq_left hz, ite_eq_left hzM]
-      exact mem_iUnion₂.2 ⟨z, Or.inl hz, hR'z ▸ hxz⟩
-    · have hxN : x ∈ N := ⟨hx, fun z hz hxz ↦ h ⟨z, hz, hxz⟩⟩
-      refine mem_iUnion₂.2 ⟨x, Or.inr hxN, mem_ball_self ?_⟩
-      rw [hRN x hxN]
-      exact hδ' x (hΛ' hx)
-  · rintro z (hz | hz)
-    exacts [hbS z hz, hbN z hz]
-  · rintro z (hz | hz) w (hw | hw) hzw
-    · exact (hSS z hz w hw hzw).1
-    · exact (hSN z hz w hw).1
-    · have := (hSN w hw z hz).2
-      rw [norm_sub_rev]
-      linarith
-    · have hzΩ := hNΩ hz
-      have hwΩ := hNΩ hw
-      have h1 : u z ≤ ‖z - w‖ := by
-        by_contra h
-        exact h (hsep z hzΩ z hz.1 w hw.1 hzw (by simpa using hu0 z hzΩ))
-      have h2 : u w ≤ ‖z - w‖ := by
-        by_contra h
-        rw [norm_sub_rev] at h
-        exact h (hsep w hwΩ w hw.1 z hz.1 hzw.symm (by simpa using hu0 w hwΩ))
-      exact (hfar z (Or.inr hz) w (Or.inr hw) h1 h2).1
+    exact old_new hq1 (hu0 z hzΩ).le (hδu z hzΩ) (hδδ z hzΩ) (hδ'u z hzΩ)
+      (hδ'u w hwΩ) (h27 z (Or.inl hz)) (hRN w hw ▸ h27 w (Or.inr hw)) (hnear z hzΩ w hwΩ)
+      (hsep z hzΩ) hw.1 (hw.2 z hz) (hRM z hz) fun h ↦ by
+        simp only [hR', ite_eq_left hz, ite_eq_right (show z ∉ M from h)]
+  have hcov' : U ∪ Λ' ⊆ ⋃ z ∈ S ∪ N, ball z (R' z) :=
+    union_subset_biUnion_ball hcov (fun z hz ↦ (hRS z hz).1)
+      (fun z hz x hx hxz ↦ hRM z hz ⟨x, hx, hxz⟩) (fun x hx h ↦ ⟨hx, h⟩)
+      fun x hx ↦ (hRN x hx).symm ▸ hδ' x (hNΩ hx)
+  refine ⟨S ∪ N, R', union_subset_union hS fun w hw ↦ hw.1, hcov', hb, ?_⟩
+  rintro z (hz | hz) w (hw | hw) hzw
+  · have h := hsepS w hw z hz hzw.symm
+    rw [norm_sub_rev] at h
+    exact (old_old (hδ0 z (hSΩ hz)).le (hsepS z hz w hw hzw) (by linarith)
+      (hδδ z (hSΩ hz)) (hδδ w (hSΩ hw)) (hRS z hz).2 (hRS w hw).2).1
+  · exact (hSN z hz w hw).1
+  · have := (hSN w hw z hz).2
+    rw [norm_sub_rev]
+    linarith
+  · have hzΩ := hNΩ hz
+    have hwΩ := hNΩ hw
+    have h1 : u z ≤ ‖z - w‖ := by
+      by_contra h
+      exact h (hsep z hzΩ z hz.1 w hw.1 hzw (by simpa using hu0 z hzΩ))
+    have h2 : u w ≤ ‖z - w‖ := by
+      by_contra h
+      rw [norm_sub_rev] at h
+      exact h (hsep w hwΩ w hw.1 z hz.1 hzw.symm (by simpa using hu0 w hwΩ))
+    exact (far_far h1 h2 (hu0 z hzΩ).le (hδ'u z hzΩ) (hδ'u w hwΩ)
+      (h27 z (Or.inr hz)) (h27 w (Or.inr hw))).1
 
 /-! ### Lemma 2.6 -/
 
-/-- Lemma 2.6, with radii as small as we want. -/
+/-- The separation (2.1') at the scale `u(z) = ε e^{-C p(z)}`: if `x ≠ y` belong to a sequence with
+`|x - y| ≥ ε₀ e^{-C₀ p(x)}`, and `x` is in the disc `D(z, u(z))`, then `|x - y| ≥ u(z)`. -/
+private lemma le_norm_sub_of_norm_sub_lt {c κ D E ε C ε₀ C₀ : ℝ} {M : Set ℂ}
+    (hl : LocalControl Ω p c κ D E) (hε : 0 ≤ ε) (hεc : ε ≤ c)
+    (hεε₀ : ε ≤ ε₀ * Real.exp (-C₀ * E)) (hκC : κ ≤ C) (hC₀C : C₀ * D ≤ C) (hε₀ : 0 ≤ ε₀)
+    (hC₀ : 0 ≤ C₀) (hM : ∀ x ∈ M, ∀ y ∈ M, x ≠ y → ε₀ * Real.exp (-C₀ * p x) ≤ ‖x - y‖)
+    {z x y : ℂ} (hz : z ∈ Ω) (hx : x ∈ M) (hy : y ∈ M) (hxy : x ≠ y)
+    (hxz : ‖x - z‖ < ε * Real.exp (-C * p z)) : ε * Real.exp (-C * p z) ≤ ‖x - y‖ := by
+  have hpz := hl.nonneg z hz
+  have hpx : p x ≤ D * p z + E :=
+    hl.le z hz x (hxz.le.trans (mul_exp_neg_mul_le hε hεc hκC hpz))
+  calc ε * Real.exp (-C * p z) ≤ ε₀ * Real.exp (-C₀ * E) * Real.exp (-(C₀ * D) * p z) :=
+        mul_exp_neg_mul_le hε hεε₀ hC₀C hpz
+    _ ≤ ε₀ * Real.exp (-C₀ * p x) := mul_exp_neg_mul_le_of_le_mul_add hε₀ hC₀ hpx
+    _ ≤ ‖x - y‖ := hM x hx y hy hxy
+
+/-- The induction of Lemma 2.6 on the number `m` of sequences. The sequences `M i` are separated at
+the scale `u(z) = ε e^{-C p(z)}`; the radii are between `a e^{-B p}` and `2/7 (1 - q) u`. -/
+private lemma exists_cover_iUnion {c κ D E ε C : ℝ} (hl : LocalControl Ω p c κ D E)
+    (hε : 0 < ε) (hεc : ε ≤ c) (hκC : κ ≤ C) (m : ℕ) (M : Fin m → Set ℂ) (hMΩ : ∀ i, M i ⊆ Ω)
+    (hM : ∀ i, ∀ z ∈ Ω, ∀ x ∈ M i, ∀ y ∈ M i, x ≠ y → ‖x - z‖ < ε * Real.exp (-C * p z) →
+      ε * Real.exp (-C * p z) ≤ ‖x - y‖) :
+    ∃ (S : Set ℂ) (R : ℂ → ℝ) (a B q : ℝ), 0 < a ∧ C ≤ B ∧ 0 < q ∧ q ≤ 1 ∧ a ≤ q * ε ∧
+      S ⊆ ⋃ i, M i ∧ ⋃ i, M i ⊆ ⋃ z ∈ S, ball z (R z) ∧
+      (∀ z ∈ S, a * Real.exp (-B * p z) ≤ R z ∧
+        R z ≤ 2 / 7 * (1 - q) * (ε * Real.exp (-C * p z))) ∧
+      ∀ z ∈ S, ∀ w ∈ S, z ≠ w → a * Real.exp (-B * p z) + R z + R w ≤ ‖z - w‖ := by
+  have hC : 0 < C := hl.κ_pos.trans_le hκC
+  have hD : 1 ≤ D := hl.one_le_D
+  have hE : 0 ≤ E := hl.E_nonneg
+  have huc : ∀ z ∈ Ω, ε * Real.exp (-C * p z) ≤ c * Real.exp (-κ * p z) := fun z hz ↦
+    mul_exp_neg_mul_le hε.le hεc hκC (hl.nonneg z hz)
+  induction m with
+  | zero =>
+    refine ⟨∅, 0, ε, C, 1, hε, le_rfl, one_pos, le_rfl, (one_mul ε).ge, empty_subset _,
+      ?_, by simp, by simp⟩
+    simp [iUnion_of_empty]
+  | succ m ih =>
+    obtain ⟨S, R, a, B, q, ha, hCB, hq, hq1, haq, hS, hcov, hR, hsepS⟩ :=
+      ih (fun i ↦ M i.castSucc) (fun i ↦ hMΩ _) (fun i ↦ hM _)
+    have hB : 0 ≤ B := hC.le.trans hCB
+    set a' := a * Real.exp (-B * E) / 8 with ha'
+    have ha'0 : 0 < a' := by positivity
+    have hcmp : ∀ z w, p z ≤ D * p w + E →
+        a' * Real.exp (-(D * B) * p w) ≤ a * Real.exp (-B * p z) / 8 := by
+      intro z w h
+      have := mul_exp_neg_mul_le_of_le_mul_add ha.le hB h
+      rw [mul_comm B D] at this
+      rw [ha', div_mul_eq_mul_div]
+      linarith
+    have hunion : ⋃ i, M i = (⋃ i : Fin m, M i.castSucc) ∪ M (Fin.last m) := by
+      ext x
+      simp only [mem_iUnion, mem_union, Fin.exists_fin_succ']
+    obtain ⟨S', R', hS', hcov', hR', hsep'⟩ := cover_step (Ω := Ω) (Λ' := M (Fin.last m))
+      (δ := fun z ↦ a * Real.exp (-B * p z)) (δ' := fun z ↦ a' * Real.exp (-(D * B) * p z))
+      (u := fun z ↦ ε * Real.exp (-C * p z)) hq hq1 (iUnion_subset fun i ↦ hMΩ _) (hMΩ _)
+      hS hcov hR hsepS (fun z _ ↦ by positivity)
+      (fun z hz ↦ (mul_exp_neg_mul_le ha.le haq hCB (hl.nonneg z hz)).trans_eq (mul_assoc _ _ _))
+      (fun z hz ↦ hcmp z z (hl.le_mul_add_self hz))
+      (fun z hz w hw h ↦ hcmp z w <| by
+        rcases h with h | h
+        · exact hl.ge z hz w (by rw [norm_sub_rev]; exact h.le.trans (huc z hz))
+        · exact hl.le w hw z (h.le.trans (huc w hw)))
+      (hM _)
+    rw [← hunion] at hS' hcov'
+    refine ⟨S', R', a', D * B, q / 8, ha'0, hCB.trans (le_mul_of_one_le_left hB hD),
+      by positivity, by linarith, ?_, hS', hcov', hR', hsep'⟩
+    have h1 : Real.exp (-B * E) ≤ 1 := by
+      rw [Real.exp_le_one_iff, neg_mul, neg_nonpos]
+      positivity
+    have h2 := mul_le_of_le_one_right ha.le h1
+    rw [ha']
+    linarith
+
+/-- Lemma 2.6, with radii as small as we want: for all `c > 0` and `κ` the union of `n` weakly
+separated sequences has a covering by separated discs `D(λ, r_λ)` with `r_λ ≤ c e^{-κ p(λ)}`, each
+of which has at most one point of each sequence. -/
 theorem exists_isSeparatedCover (hp : IsHormanderWeight Ω p) (hL : ∀ i, L i ⊆ Ω)
     (hs : ∀ i, IsWeaklySeparated p (L i)) {c κ : ℝ} (hc : 0 < c) :
     ∃ (S : Set ℂ) (r : ℂ → ℝ) (a B : ℝ), IsSeparatedCover p L S r a B c κ := by
@@ -205,109 +302,36 @@ theorem exists_isSeparatedCover (hp : IsHormanderWeight Ω p) (hL : ∀ i, L i �
   set κ₀ := max κ₁ κ
   have hc₀0 : 0 < c₀ := lt_min hLC.c_pos hc
   have hLC' : LocalControl Ω p c₀ κ₀ D E := hLC.mono hc₀0 (min_le_left _ _) (le_max_left _ _)
-  have hD : 1 ≤ D := hLC'.one_le_D
-  have hE : 0 ≤ E := hLC'.E_nonneg
   obtain ⟨ε₀, C₀, hε₀, hC₀, hcommon⟩ :=
     exists_common_le_norm_sub (L := L) (fun i z hz ↦ hLC'.nonneg z (hL i hz)) hs
   set C := max (C₀ * D) κ₀
   set ε := min (ε₀ * Real.exp (-C₀ * E)) c₀
-  set u : ℂ → ℝ := fun z ↦ ε * Real.exp (-C * p z)
   have hε0 : 0 < ε := lt_min (by positivity) hc₀0
   have hC0 : 0 < C := lt_max_of_lt_right hLC'.κ_pos
-  have huc : ∀ z ∈ Ω, u z ≤ c₀ * Real.exp (-κ₀ * p z) := by
-    intro z hz
-    refine mul_le_mul (min_le_right _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hc₀0.le
-    exact mul_le_mul_of_nonneg_right (neg_le_neg (le_max_right _ _)) (hLC'.nonneg z hz)
-  have h21 : ∀ i, ∀ z ∈ Ω, ∀ x ∈ L i, ∀ y ∈ L i, x ≠ y → ‖x - z‖ < u z → u z ≤ ‖x - y‖ := by
-    intro i z hz x hx y hy hxy hxz
-    have hpx : p x ≤ D * p z + E := hLC'.le z hz x (hxz.le.trans (huc z hz))
-    refine le_trans ?_ (hcommon i x hx y hy hxy)
-    calc u z ≤ ε₀ * Real.exp (-C₀ * E) * Real.exp (-(C₀ * D) * p z) := by
-          refine mul_le_mul (min_le_left _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le
-            (by positivity)
-          exact mul_le_mul_of_nonneg_right (neg_le_neg (le_max_left _ _)) (hLC'.nonneg z hz)
-      _ = ε₀ * Real.exp (-C₀ * (D * p z + E)) := by
-          rw [mul_assoc, ← Real.exp_add]
-          ring_nf
-      _ ≤ ε₀ * Real.exp (-C₀ * p x) := by
-          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hε₀.le
-          exact mul_le_mul_of_nonpos_left hpx (neg_nonpos.2 hC₀.le)
-  have key : ∀ (m : ℕ) (M : Fin m → Set ℂ), (∀ i, M i ⊆ Ω) →
-      (∀ i, ∀ z ∈ Ω, ∀ x ∈ M i, ∀ y ∈ M i, x ≠ y → ‖x - z‖ < u z → u z ≤ ‖x - y‖) →
-      ∃ (S : Set ℂ) (R : ℂ → ℝ) (a B q : ℝ), 0 < a ∧ C ≤ B ∧ 0 < q ∧ q ≤ 1 ∧ a ≤ q * ε ∧
-        S ⊆ ⋃ i, M i ∧ ⋃ i, M i ⊆ ⋃ z ∈ S, ball z (R z) ∧
-        (∀ z ∈ S, a * Real.exp (-B * p z) ≤ R z ∧ R z ≤ 2 / 7 * (1 - q) * u z) ∧
-        ∀ z ∈ S, ∀ w ∈ S, z ≠ w → a * Real.exp (-B * p z) + R z + R w ≤ ‖z - w‖ := by
-    intro m
-    induction m with
-    | zero =>
-      intro M _ _
-      refine ⟨∅, 0, ε, C, 1, hε0, le_rfl, one_pos, le_rfl, (one_mul ε).ge, empty_subset _,
-        ?_, by simp, by simp⟩
-      simp [iUnion_of_empty]
-    | succ m ih =>
-      intro M hM hM'
-      obtain ⟨S, R, a, B, q, ha, hCB, hq, hq1, haq, hS, hcov, hR, hsepS⟩ :=
-        ih (fun i ↦ M i.castSucc) (fun i ↦ hM _) (fun i ↦ hM' _)
-      have hB : 0 ≤ B := hC0.le.trans hCB
-      set a' := a * Real.exp (-B * E) / 8 with ha'
-      have ha'0 : 0 < a' := by positivity
-      have hcmp : ∀ z ∈ Ω, ∀ w, p z ≤ D * p w + E →
-          a' * Real.exp (-(D * B) * p w) ≤ a * Real.exp (-B * p z) / 8 := by
-        intro z _ w h
-        rw [ha', div_mul_eq_mul_div, mul_assoc, ← Real.exp_add]
-        gcongr
-        have := mul_le_mul_of_nonneg_left h hB
-        linarith
-      have hunion : ⋃ i, M i = (⋃ i : Fin m, M i.castSucc) ∪ M (Fin.last m) := by
-        ext x
-        simp only [mem_iUnion, mem_union, Fin.exists_fin_succ']
-      obtain ⟨S', R', hS', hcov', hR', hsep'⟩ := cover_step (Ω := Ω) (Λ' := M (Fin.last m))
-        (δ := fun z ↦ a * Real.exp (-B * p z)) (δ' := fun z ↦ a' * Real.exp (-(D * B) * p z))
-        (u := u) hq hq1 (iUnion_subset fun i ↦ hM _) (hM _) hS hcov hR hsepS
-        (fun z _ ↦ by positivity)
-        (fun z hz ↦ by
-          have h0 := hLC'.nonneg z hz
-          change _ ≤ q * (ε * Real.exp (-C * p z))
-          rw [← mul_assoc]
-          refine mul_le_mul haq (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
-          exact mul_le_mul_of_nonneg_right (neg_le_neg hCB) h0)
-        (fun z hz ↦ hcmp z hz z <| by
-          have := le_mul_of_one_le_left (hLC'.nonneg z hz) hD
-          linarith)
-        (fun z hz w hw h ↦ hcmp z hz w <| by
-          rcases h with h | h
-          · exact hLC'.ge z hz w (by rw [norm_sub_rev]; exact h.le.trans (huc z hz))
-          · exact hLC'.le w hw z (h.le.trans (huc w hw)))
-        (hM' _)
-      rw [← hunion] at hS' hcov'
-      refine ⟨S', R', a', D * B, q / 8, ha'0, hCB.trans (le_mul_of_one_le_left hB hD),
-        by positivity, by linarith, ?_, hS', hcov', hR', hsep'⟩
-      have h1 : Real.exp (-B * E) ≤ 1 := by
-        rw [Real.exp_le_one_iff, neg_mul, neg_nonpos]
-        positivity
-      have h2 := mul_le_of_le_one_right ha.le h1
-      rw [ha']
-      linarith
-  obtain ⟨S, R, a, B, q, ha, hCB, hq, -, -, hS, hcov, hR, hsepS⟩ := key n L hL h21
+  have h21 : ∀ i, ∀ z ∈ Ω, ∀ x ∈ L i, ∀ y ∈ L i, x ≠ y → ‖x - z‖ < ε * Real.exp (-C * p z) →
+      ε * Real.exp (-C * p z) ≤ ‖x - y‖ := fun i z hz x hx y hy hxy hxz ↦
+    le_norm_sub_of_norm_sub_lt hLC' hε0.le (min_le_right _ _) (min_le_left _ _)
+      (le_max_right _ _) (le_max_left _ _) hε₀.le hC₀.le (hcommon i) hz hx hy hxy hxz
+  obtain ⟨S, R, a, B, q, ha, hCB, hq, -, -, hS, hcov, hR, hsepS⟩ :=
+    exists_cover_iUnion hLC' hε0 (min_le_right _ _) (le_max_right _ _) n L hL h21
   have hSΩ : S ⊆ Ω := hS.trans (iUnion_subset hL)
-  have hRu : ∀ z ∈ S, R z ≤ 2 / 7 * u z := by
+  have hRu : ∀ z ∈ S, R z ≤ 2 / 7 * (ε * Real.exp (-C * p z)) := by
     intro z hz
-    have h0 : 0 ≤ u z := by positivity
+    have h0 : 0 ≤ ε * Real.exp (-C * p z) := by positivity
     have := mul_nonneg hq.le h0
     linarith [(hR z hz).2]
   refine ⟨S, R, a, B, ha, hC0.trans_le hCB, hS, hcov, fun z hz ↦ (hR z hz).1, ?_, hsepS, ?_⟩
   · intro z hz
-    have h0 : 0 ≤ u z := by positivity
+    have h0 : 0 ≤ ε * Real.exp (-C * p z) := by positivity
     have hpz := hLC'.nonneg z (hSΩ hz)
-    calc R z ≤ u z := by linarith [hRu z hz]
-      _ ≤ c₀ * Real.exp (-κ₀ * p z) := huc z (hSΩ hz)
-      _ ≤ c * Real.exp (-κ * p z) := by
-          refine mul_le_mul (min_le_right _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hc.le
-          exact mul_le_mul_of_nonneg_right (neg_le_neg (le_max_right _ _)) hpz
+    calc R z ≤ ε * Real.exp (-C * p z) := by linarith [hRu z hz]
+      _ ≤ c₀ * Real.exp (-κ₀ * p z) :=
+          mul_exp_neg_mul_le hε0.le (min_le_right _ _) (le_max_right _ _) hpz
+      _ ≤ c * Real.exp (-κ * p z) :=
+          mul_exp_neg_mul_le hc₀0.le (min_le_right _ _) (le_max_right _ _) hpz
   · intro i z hz x hx y hy
     by_contra hxy
-    have h0 : 0 < u z := by positivity
+    have h0 : 0 < ε * Real.exp (-C * p z) := by positivity
     have hx' := hx.2
     have hy' := hy.2
     rw [mem_ball, dist_eq_norm] at hx' hy'
