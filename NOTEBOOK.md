@@ -44,6 +44,7 @@ The Main Theorem (Theorem 1.4) is correct as stated, and so is its version in th
 
 - **One proof for the plane and the disc.** Section 5 leaves the case of the disc to the reader. All is proved for a weight on an open set `Ω` in the sense of Hörmander: `p ≥ 0`, `log(1+|z|²) = O(1+p)`, and `|w-z| ≤ e^{-(K₁p(z)+K₂)}` implies `w∈Ω` and `p(w) ≤ K₃p(z)+K₄`. The weights of the paper in the plane
   (`K₁=0`) and in the disc (`e^{-φ/K} ≤ 1-|z|`) are of this kind, so Theorem 1.4 and the theorem of Section 5 are particular cases of one theorem. The argument is that of the paper.
+- **Departures from the argument of the paper.** Where the paper is wrong or has a gap the proof is the one described as *Fix* in Section 1. Of the simplifications of Section 4, all are used in the formal proofs except the first one: Corollary 2.5 is proved as in the paper, from Lemma 2.4, and the shorter proof is a separate theorem.
 - "Discrete" means without accumulation points in `Ω`; it is used in Lemma 2.4, (c) ⇒ (b).
 - The sequences of the union may be empty or have common points.
 - **Lemma 4.1** (quoted from Berenstein–Gay) is proved: Baire's theorem in the Banach space of the values and Montel's theorem replace the open mapping theorem for (LF)-spaces. The weight is not assumed continuous nor measurable.
@@ -54,4 +55,8 @@ The Main Theorem (Theorem 1.4) is correct as stated, and so is its version in th
 - Lemma 2.4, (c) ⇒ (b): with Lagrange's formula no distinction of cases is needed (item 3 of Section 1).
 - Remark 1.3: with the sequence `u = (λ₁⁰,…,λ_n⁰,λ₁,…,λ_n)` the telescopic sum uses only the definition of the divided differences.
 - Lemma 2.6: the induction can start at `k = 0`, with the empty sequence.
+- Proposition 2.1: near the node the difference quotient `(f(z)-f(a))/(z-a)` is estimated with Schwarz's lemma for the disc `D(a,r)` instead of the maximum principle on the circle; the constants are the same.
+- Lemma 2.4, (c) ⇒ (b): each of the finitely many points of `Λ` in a compact set is isolated, so it is not a bad point for `l` large; this gives at once bad points outside every compact set (item 2 of Section 1).
+- Lemma 2.4, (b) ⇒ (a): a maximal family of disjoint discs is given by Vitali's covering lemma.
+- Lemma 4.3: with Proposition 2.1 the exponent can be fixed before the induction on `k` (`B = nB₁D₀+1`, where `1+|z| ≤ A₁e^{B₁p(z)}`), instead of increasing it in each step.
 - End of Section 4: `𝓛` is weakly separated by Lemma 2.6 (iii), so the convergence of `∑_{λ∈𝓛}e^{-Cp(λ)}` does not need the decomposition in `n` sequences.

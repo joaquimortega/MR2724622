@@ -17,7 +17,7 @@ By the previous lemma `|dslope f v₀ z| ≤ (CAe^{B₁p(v₀)})e^{B₁p(z)}`. T
 **`proposition2_1`**: `f=ω` on `Λ`, `divDiff_congr` and the previous result.
 
 ## Implementation notes
-* in the near case of `IsHormanderWeight.exists_norm_dslope_le` (`|z-a| < r`), Mathlib's
+* In the near case of `IsHormanderWeight.exists_norm_dslope_le` (`|z-a| < r`), Mathlib's
   Schwarz lemma `Complex.norm_dslope_le_div_of_mapsTo_ball` replaces the maximum principle on the
   circle: `f` maps the open disc into the disc of centre `f(a)` and radius `2Ae^{B(Dp(a)+E)}`. The
   constants are those of the document.

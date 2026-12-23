@@ -256,7 +256,7 @@ review:
 
 alignment:
   namespace: "HormanderTraces"
-  note: "Definitions: HormanderTraces/Defs.lean. Correspondence with the paper: README.md."
+  note: "Definitions: HormanderTraces/Defs.lean; auxiliary ones in Weight.lean (LocalControl), Covering.lean (IsSeparatedCover) and Korenblum.lean (korenblumWeight). Correspondence with the paper: README.md."
 
 acknowledgements: >-
   Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the

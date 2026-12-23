@@ -28,7 +28,7 @@ Let `p` be a weight in the plane: `p ≥ 0`, `p(z) ≥ K ln(1+|z|²)`, and `p(z)
 | Examples of weights: `\|Im z\| + log(1+\|z\|)`, `\|z\|`, and `log 1/(1-\|z\|)` (Korenblum algebra) | `isWeight_abs_im_add_log`, `isWeight_norm`, `isDiscWeight_korenblumWeight` |
 | With the recursive reading of the hyperbolic divided differences the theorem in the disc fails | `recHypDiff_counterexample` |
 
-The definitions are in [`HormanderTraces/Defs.lean`](HormanderTraces/Defs.lean), which imports only Mathlib. A sequence of values on `Λ` is represented by a function `ω : ℂ → ℂ`, of which only the values on `Λ` matter.
+The definitions of the paper are in [`HormanderTraces/Defs.lean`](HormanderTraces/Defs.lean), which imports only Mathlib. Three auxiliary ones, used in the statements of the lemmas and examples, are in other files: `LocalControl` (`Weight.lean`), `IsSeparatedCover` (`Covering.lean`) and `korenblumWeight` (`Korenblum.lean`). A sequence of values on `Λ` is represented by a function `ω : ℂ → ℂ`, of which only the values on `Λ` matter.
 
 **No hypotheses from the literature.** Lemma 4.1, which the paper quotes from C. A. Berenstein and R. Gay, *Complex Analysis and Special Topics in Harmonic Analysis*, is proved with the theorems of Baire and Montel.
 

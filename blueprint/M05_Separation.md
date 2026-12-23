@@ -36,4 +36,4 @@ The proof of (c) ⇒ (b) is divided in private lemmas: step 1 is `exists_bad_not
 In step 1 the decreasing sequence `P_l` is not used: each of the finitely many points of `Λ∩Q` is isolated in `Λ`, so it is not a bad point for `l` large, and the negation of (b) for such an `l` gives a bad point outside `Q`.
 In (b) ⇒ (a) the maximal family `Λ₁` is given by Mathlib's Vitali lemma `Vitali.exists_disjoint_subfamily_covering_enlargement` (the radii are bounded by `ε'`), not by a separate use of Zorn's lemma;
 the estimate `|λ-α| < εe^{-Cp(α)}` for intersecting discs is the private lemma `norm_sub_lt_of_not_disjoint`, and the induction is `exists_iUnion_aux`.
-The file has the public estimates `mul_exp_neg_mul_le` (smaller factor, larger exponent), `mul_exp_neg_mul_le_of_le_mul_add` (`s ≤ Dt+E` gives `ae^{-BE}e^{-BDt} ≤ ae^{-Bs}`) and `LocalControl.le_mul_add_self` (`p ≤ Dp+E` on `Ω`), also used by M06.
+The estimates `mul_exp_neg_mul_le` (smaller factor, larger exponent), `mul_exp_neg_mul_le_of_le_mul_add` (`s ≤ Dt+E` gives `ae^{-BE}e^{-BDt} ≤ ae^{-Bs}`) and `LocalControl.le_mul_add_self` (`p ≤ Dp+E` on `Ω`), also used by M06, are in `Weight.lean`.

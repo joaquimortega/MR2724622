@@ -30,4 +30,4 @@ Same argument and constants, presented differently. `σ_k` has the closed form `
 (`a ≤ qε`, `C ≤ B`), and the step takes `a' = ae^{-BE}/8`, `B' = DB`, `q' = q/8`. The induction is on the number of sequences (generalizing the family),
 with `u` and `C, ε` fixed outside. The inductive step is `cover_step`, and its cases are `old_old`, `far_far`, `meet_new`, `miss_new`. An old and a new centre are treated in `old_new` (far, `M₁`, `S_k∖M₁`),
 condition (i) is `union_subset_biUnion_ball` and the radius bounds (ii) are `old_radius`, `new_radius`. (2.1') is `le_norm_sub_of_norm_sub_lt` and the induction is `exists_cover_iUnion`.
-`Covering.lean` imports `Separation.lean` for the radius estimates `mul_exp_neg_mul_le`, `mul_exp_neg_mul_le_of_le_mul_add`.
+The radius estimates `mul_exp_neg_mul_le`, `mul_exp_neg_mul_le_of_le_mul_add` are in `Weight.lean`. The facts on the points of the discs that M08 and M09 use are `IsSeparatedCover.near`, `mem_ball_self`, `eq_of_mem_ball`.

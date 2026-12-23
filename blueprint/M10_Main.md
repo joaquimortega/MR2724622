@@ -16,5 +16,5 @@ Let `∑e^{-C₁φ(a)}<∞` (`exists_summable`) and replace `C` by a constant wi
 
 ## Implementation notes
 * The proofs are those of the document. In `disc_separation` the constant `C` is the maximum of the constant of the weak separation and the constant `C₁` of `exists_summable`.
-* `one_sub_norm_le_norm_one_sub_mul` (`1-|z| ≤ |1-az|` for `|a| ≤ 1`) is public; it is also used in `HormanderTraces/Korenblum.lean`.
+* `one_sub_norm_le_norm_one_sub_mul` (`1-|z| ≤ |1-az|` for `|a| ≤ 1`) and (wd1) in exponential form (`exists_exp_le_one_sub_norm`) are in `Weight.lean`; they are used also in M01 and in `Korenblum.lean`.
 * The inequality `|z-a| ≤ 2ρ(z,a)` is in Tau Ceti as `TauCeti.norm_sub_le_two_mul_pseudoHyperbolicExpr` (`Analysis/Complex/Conformal/Poincare/Topology.lean`), but that module is not among the built ones of the shared packages, so the private lemma is kept.
